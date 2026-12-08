@@ -6,6 +6,10 @@ export type Row = {
   bValue: string;
   aScore: number | null;
   bScore: number | null;
+  // "ai" = analytic judgment written by an AI model (an estimate, not a documented figure).
+  source?: "fact" | "ai";
+  // One short line explaining why the scores differ (AI rows only).
+  note?: string;
 };
 export type Comparison = {
   a: Side;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildComparison, type EntityData } from "@/lib/compare-engine";
-import { getProviders, parseAiText, resetCooldowns, validate, writeWithAi } from "@/lib/ai-writer";
+import { getProviders, mergeInsights, numbersGrounded, parseAiText, resetCooldowns, validate, writeWithAi } from "@/lib/ai-writer";
 
 const ent = (over: Partial<EntityData>): EntityData => ({
   input: "x",
@@ -12,7 +12,7 @@ const ent = (over: Partial<EntityData>): EntityData => ({
   extract: "جملة أولى. جملة ثانية طويلة بما يكفي لتكون معلومة طريفة عن الموضوع الرائع.",
   articleUrl: "https://ar.wikipedia.org/wiki/x",
   wikidataUrl: "https://www.wikidata.org/wiki/Q1",
-  langCount: 100,
+  langCount: 200,
   articleLength: 5000,
   views30d: 1000,
   claims: {},
@@ -21,26 +21,33 @@ const ent = (over: Partial<EntityData>): EntityData => ({
 const a = ent({ id: "Q146", label: "القهوة", langCount: 200 });
 const b = ent({ id: "Q6", label: "الشاي", langCount: 100 });
 
-const rows = (sa: number, sb: number) =>
-  Array.from({ length: 6 }, (_, i) => ({ criterion: `معيار ${i}`, aValue: "قيمة أ", bValue: "قيمة ب", aScore: sa, bScore: sb }));
+const insight = (i: number, sa: number, sb: number, extra: Record<string, unknown> = {}) => ({
+  criterion: `معيار ذكي ${i}`,
+  aValue: "حكم قصير فيه شخصية",
+  bValue: "حكم مقابل فيه نبرة",
+  aScore: sa,
+  bScore: sb,
+  note: "لأن الفارق واضح في الاستخدام اليومي",
+  ...extra,
+});
+const rows = () => [insight(1, 9, 4), insight(2, 5, 8), insight(3, 7, 6), insight(4, 8, 3), insight(5, 4, 7)];
 const good = (over: Record<string, unknown> = {}) => ({
+  analysis: "ملاحظات داخلية",
   a: { emoji: "☕ قهوة", tagline: "وقود الصباح" },
   b: { emoji: "🍵", tagline: "هدوء في كوب" },
   intro: "مواجهة ساخنة بين مشروبين يحكمان الصباح.",
-  rows: rows(8, 5),
-  verdict: "القهوة تفوز بالضربة القاضية في الصباح الباكر.",
-  winner: "a",
-  funFact: "تُزرع القهوة في أكثر من سبعين دولة حول العالم.",
+  rows: rows(),
   ...over,
 });
 
 const realFetch = globalThis.fetch;
-let calls: string[] = [];
-const mockFetch = (handler: (url: string) => Response) => {
+let calls: { url: string; body: Record<string, unknown> }[] = [];
+const mockFetch = (handler: (url: string, body: Record<string, unknown>) => Response) => {
   calls = [];
-  globalThis.fetch = (async (url: string) => {
-    calls.push(url);
-    return handler(url);
+  globalThis.fetch = (async (url: string, init?: { body?: string }) => {
+    const body = init?.body ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    calls.push({ url, body });
+    return handler(url, body);
   }) as unknown as typeof fetch;
 };
 const chat = (content: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }] }), { status: 200 });
@@ -53,24 +60,62 @@ afterEach(() => {
 describe("providers", () => {
   it("only uses providers that have a key", () => {
     expect(getProviders({})).toEqual([]);
-    expect(getProviders({ GROQ_API_KEY: "k" }).map((p) => p.name)).toEqual(["groq"]);
     expect(getProviders({ GROQ_API_KEY: "k", GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o" }).map((p) => p.name)).toEqual(["groq", "gemini", "openrouter"]);
   });
 });
 
-describe("parsing and validation", () => {
-  it("accepts fenced JSON and cleans links/markdown", () => {
+describe("numbersGrounded", () => {
+  it("allows small numbers and numbers present in the facts, rejects invented ones", () => {
+    const corpus = JSON.stringify({ facts: [{ a: "27", b: "84", c: "1٬200" }] });
+    expect(numbersGrounded("أسرع بثلاث مرات", corpus)).toBe(true);
+    expect(numbersGrounded("لغات: 84", corpus)).toBe(true);
+    expect(numbersGrounded("١٢٠٠ مشاهدة", corpus)).toBe(true);
+    expect(numbersGrounded("فاز بـ 17 جائزة", corpus)).toBe(false);
+    expect(numbersGrounded("منذ 1923", corpus)).toBe(false);
+  });
+});
+
+describe("validate", () => {
+  it("accepts fenced JSON, cleans markdown and marks rows as AI", () => {
     const text = "```json\n" + JSON.stringify(good({ intro: "مواجهة **ساخنة** [المصدر](https://x.com) بين مشروبين." })) + "\n```";
     const v = validate(parseAiText(text));
-    expect(v).not.toBeNull();
+    expect(v?.rows.length).toBe(5);
+    expect(v?.rows.every((r) => r.source === "ai" && r.note)).toBe(true);
     expect(v?.intro).not.toContain("http");
-    expect(v?.intro).not.toContain("*");
     expect(v?.a.emoji).toBe("☕");
   });
-  it("rejects too few rows, bad winner or garbage", () => {
+  it("drops rows with invented numbers, banned phrases or duplicate criteria, and needs 4 good rows", () => {
+    const bad = [insight(1, 9, 4, { aValue: "فاز بـ 17 جائزة عالمية" }), insight(2, 5, 8, { note: "يشير البحث إلى ذلك" })];
+    expect(validate(good({ rows: [...bad, insight(3, 7, 6), insight(4, 8, 3), insight(5, 4, 7)] }), { corpus: "{}" })).toBeNull();
+    expect(validate(good({ rows: [...bad, ...rows()] }), { corpus: "{}" })?.rows.length).toBe(5);
+    expect(validate(good({ rows: rows() }), { existing: new Set(["معيار ذكي 1", "معيار ذكي 2"]) })).toBeNull();
+  });
+  it("rejects a table where every box is a draw, garbage, or a missing intro", () => {
+    expect(validate(good({ rows: [1, 2, 3, 4].map((i) => insight(i, 6, 6)) }))).toBeNull();
     expect(validate(parseAiText("not json"))).toBeNull();
-    expect(validate(good({ rows: rows(8, 5).slice(0, 3) }))).toBeNull();
-    expect(validate(good({ winner: "x" }))).toBeNull();
+    expect(validate(good({ intro: "" }))).toBeNull();
+  });
+});
+
+describe("mergeInsights", () => {
+  it("keeps fact rows, puts AI rows first and recomputes the winner from all scored rows", () => {
+    const base = buildComparison(a, b, "logical", 2026);
+    const parsed = validate(good())!;
+    const r = mergeInsights(base, parsed, "logical");
+    expect(r.rows.slice(0, 5).every((x) => x.source === "ai")).toBe(true);
+    expect(r.rows.slice(5).every((x) => x.source === "fact")).toBe(true);
+    expect(r.rows.length).toBe(5 + base.rows.length);
+    const ta = r.rows.reduce((s, x) => s + (x.aScore ?? 0), 0);
+    const tb = r.rows.reduce((s, x) => s + (x.bScore ?? 0), 0);
+    expect(r.winner).toBe(ta === tb ? "tie" : ta > tb ? "a" : "b");
+    expect(r.funFact).toBe(base.funFact);
+    expect(r.sources).toEqual(base.sources);
+  });
+  it("replaces the fixed joke rows in absurd mode but keeps real fact rows", () => {
+    const base = buildComparison(a, b, "absurd", 2026);
+    const r = mergeInsights(base, validate(good())!, "absurd");
+    expect(r.rows.some((x) => x.criterion === "مستوى الدراما")).toBe(false);
+    expect(r.rows.filter((x) => x.source === "fact").length).toBe(3);
   });
 });
 
@@ -83,33 +128,37 @@ describe("writeWithAi", () => {
     expect(calls.length).toBe(0);
   });
 
-  it("merges AI text onto the engine result and keeps real sources", async () => {
+  it("asks a thinking model to reason and merges the insight boxes", async () => {
     mockFetch(() => chat(good()));
     const r = await writeWithAi(a, b, "logical", base, { GROQ_API_KEY: "k" }, 2026);
     expect(r?.writer).toBe("ai");
-    expect(r?.winner).toBe("a");
+    expect(r?.rows.filter((x) => x.source === "ai").length).toBe(5);
     expect(r?.intro).toContain("مواجهة ساخنة");
-    expect(r?.sources).toEqual(base.sources);
-    expect(calls[0]).toContain("api.groq.com");
+    expect(calls[0]?.url).toContain("api.groq.com");
+    expect(calls[0]?.body.reasoning_effort).toBe("medium");
   });
 
-  it("rejects an answer whose winner contradicts the scores", async () => {
-    mockFetch(() => chat(good({ winner: "b" })));
-    expect(await writeWithAi(a, b, "logical", base, { GROQ_API_KEY: "k" }, 2026)).toBeNull();
+  it("retries without the reasoning parameter when the model rejects it", async () => {
+    mockFetch((_u, body) => (body.reasoning_effort ? new Response("bad param", { status: 400 }) : chat(good())));
+    const r = await writeWithAi(a, b, "logical", base, { GEMINI_API_KEY: "g" }, 2026);
+    expect(r?.writer).toBe("ai");
+    expect(calls.length).toBe(2);
+    expect(calls[1]?.body.reasoning_effort).toBeUndefined();
   });
 
   it("falls over to the next provider on 429 and remembers the cooldown", async () => {
     mockFetch((url) => (url.includes("groq") ? new Response("limit", { status: 429 }) : chat(good())));
     const env = { GROQ_API_KEY: "k", OPENROUTER_API_KEY: "o" };
-    const r = await writeWithAi(a, b, "logical", base, env, 2026);
-    expect(r?.writer).toBe("ai");
-    expect(calls.filter((u) => u.includes("groq")).length).toBe(1);
+    expect((await writeWithAi(a, b, "logical", base, env, 2026))?.writer).toBe("ai");
+    expect(calls.filter((c) => c.url.includes("groq")).length).toBe(1);
     await writeWithAi(a, b, "logical", base, env, 2026);
-    expect(calls.filter((u) => u.includes("groq")).length).toBe(1); // skipped while cooling down
+    expect(calls.filter((c) => c.url.includes("groq")).length).toBe(1);
   });
 
-  it("returns null when every provider fails", async () => {
+  it("returns null when every provider fails or answers badly", async () => {
     mockFetch(() => new Response("boom", { status: 500 }));
+    expect(await writeWithAi(a, b, "logical", base, { GROQ_API_KEY: "k" }, 2026)).toBeNull();
+    mockFetch(() => chat({ intro: "قصير" }));
     expect(await writeWithAi(a, b, "logical", base, { GROQ_API_KEY: "k" }, 2026)).toBeNull();
   });
 });

@@ -1,9 +1,11 @@
-// Optional AI "writer": takes the real facts fetched from Wikidata/Wikipedia and asks a FREE-tier model
-// to write a lively Arabic comparison. It never searches the web itself (cheap, few tokens), it never
-// uses the Lovable AI gateway (no Lovable credits), and any failure returns null so the caller falls
+// Optional AI "analyst": takes the real facts fetched from Wikidata/Wikipedia and asks a FREE-tier model
+// to THINK about the pair (what actually matters when choosing between them), then write lively Arabic
+// "insight" boxes with scores and a one-line reason each. The boxes are labelled as AI estimates in the UI
+// and are kept apart from the documented fact rows. Numbers that are not in the supplied facts are rejected.
+// It never uses the Lovable AI gateway (no Lovable credits) and any failure returns null, so the caller falls
 // back to the plain fact engine. Keys are read from server secrets; without a key this does nothing.
 import type { Comparison, Row } from "./compare-types";
-import { factRows, type EntityData, type Mode } from "./compare-engine";
+import { ABSURD_CRITERIA, factRows, type EntityData, type Mode } from "./compare-engine";
 
 type Env = Record<string, string | undefined>;
 type Provider = { name: string; baseUrl: string; apiKey: string; model: string };
@@ -45,15 +47,13 @@ export function clean(t: string): string {
 }
 
 const EMOJI_RE = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*/u;
+const BANNED = /يشير البحث|تشير المصادر|بحسب المعلومات|حسب المعلومات المتاحة|as an ai|كنموذج لغوي/i;
 
 type Parsed = {
   a: { emoji: string | null; tagline: string };
   b: { emoji: string | null; tagline: string };
   intro: string;
   rows: Row[];
-  verdict: string;
-  funFact: string;
-  winner: "a" | "b" | "tie";
 };
 
 export function parseAiText(text: string): unknown {
@@ -68,7 +68,20 @@ export function parseAiText(text: string): unknown {
   }
 }
 
-export function validate(raw: unknown): Parsed | null {
+const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+const normalize = (s: string) => toLatinDigits(s).replace(/(?<=\d)[,.،٬](?=\d)/g, "");
+
+/** True when every number with 2+ digits in `text` also appears in the supplied facts (no invented figures). */
+export function numbersGrounded(text: string, corpus: string): boolean {
+  const nums = normalize(text).match(/\d{2,}/g) ?? [];
+  if (!nums.length) return true;
+  const haystack = normalize(corpus);
+  return nums.every((n) => haystack.includes(n));
+}
+
+export type ValidateOptions = { corpus?: string; existing?: Set<string> };
+
+export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const str = (v: unknown, max: number) => (typeof v === "string" ? clean(v).slice(0, max) : "");
@@ -79,75 +92,111 @@ export function validate(raw: unknown): Parsed | null {
   };
 
   const rows: Row[] = [];
+  const seen = new Set<string>(opts.existing ?? []);
   for (const r of (Array.isArray(o.rows) ? o.rows : []).slice(0, 10)) {
     if (!r || typeof r !== "object") continue;
     const x = r as Record<string, unknown>;
     const criterion = str(x.criterion, 70);
     const aValue = str(x.aValue, 140);
     const bValue = str(x.bValue, 140);
+    const note = str(x.note, 200);
     const sa = Number(x.aScore);
     const sb = Number(x.bScore);
-    if (!criterion || !aValue || !bValue || !Number.isFinite(sa) || !Number.isFinite(sb)) continue;
-    rows.push({ criterion, aValue, bValue, aScore: Math.max(0, Math.min(10, Math.round(sa))), bScore: Math.max(0, Math.min(10, Math.round(sb))) });
+    if (criterion.length < 3 || !aValue || !bValue || !Number.isFinite(sa) || !Number.isFinite(sb)) continue;
+    if (seen.has(criterion)) continue;
+    const all = `${criterion} ${aValue} ${bValue} ${note}`;
+    if (BANNED.test(all)) continue;
+    if (opts.corpus !== undefined && !numbersGrounded(`${aValue} ${bValue} ${note}`, opts.corpus)) continue;
+    seen.add(criterion);
+    rows.push({
+      criterion,
+      aValue,
+      bValue,
+      aScore: Math.max(0, Math.min(10, Math.round(sa))),
+      bScore: Math.max(0, Math.min(10, Math.round(sb))),
+      source: "ai",
+      ...(note ? { note } : {}),
+    });
   }
-  if (rows.length < 5) return null;
+  if (rows.length < 4) return null;
+  // A table where every box is a draw is useless: ask for another provider/try.
+  if (rows.every((r) => r.aScore === r.bScore)) return null;
 
   const intro = str(o.intro, 400);
-  const verdict = str(o.verdict, 500);
-  const funFact = str(o.funFact, 300);
-  if (intro.length < 10 || verdict.length < 10 || funFact.length < 10) return null;
-
-  const winner = o.winner === "a" || o.winner === "b" || o.winner === "tie" ? o.winner : null;
-  if (!winner) return null;
-  return { a: side(o.a), b: side(o.b), intro, rows, verdict, funFact, winner };
+  if (intro.length < 10 || BANNED.test(intro)) return null;
+  return { a: side(o.a), b: side(o.b), intro, rows: rows.slice(0, 8) };
 }
 
 function buildMessages(a: EntityData, b: EntityData, mode: Mode, nowYear: number) {
   const facts = factRows(a, b, nowYear).map((r) => ({ criterion: r.criterion, a: r.aValue, b: r.bValue }));
   const data = {
-    a: { name: a.label, description: a.description || a.descriptionEn, about: a.extract.slice(0, 450) },
-    b: { name: b.label, description: b.description || b.descriptionEn, about: b.extract.slice(0, 450) },
+    a: { name: a.label, description: a.description || a.descriptionEn, about: a.extract.slice(0, 600) },
+    b: { name: b.label, description: b.description || b.descriptionEn, about: b.extract.slice(0, 600) },
     facts,
   };
   const style =
     mode === "logical"
-      ? "مقارنة منطقية ومفيدة وممتعة القراءة: معايير حقيقية يهتم بها الناس، وقيم مبنية على الحقائق المعطاة."
-      : "مقارنة ساخرة وغير منطقية ومضحكة: اخترع معايير عبثية ذكية (مثل النجاة من يوم الاثنين أو مستوى الدراما) وقيماً طريفة، مع إدخال حقائق حقيقية من المعطيات حيث تناسب.";
+      ? `المطلوب: تحليل منطقي ذكي ومفيد. اختر معايير يهتم بها شخص حقيقي يوازن بين هذين العنصرين فعلاً (مثلاً لسيارتين: "التكلفة على المدى الطويل" و"الراحة في الرحلات الطويلة"؛ لمشروبين: "الطقس المناسب" و"أثر الكافيين"؛ للاعبين: "الحسم في اللحظات الكبرى")، لا معايير عامة مثل "الجودة" أو "الشهرة".`
+      : `المطلوب: مقارنة ساخرة ومضحكة وعبثية بعبقرية. اخترع معايير طريفة مفصّلة على هذين العنصرين تحديداً، وتخيّل مواقف وسيناريوهات مضحكة (مثل: "من ينجو في مصعد عالق مع حماتك؟" أو "من يفوز في مسابقة الأكل الساخر؟")، واجعل القيم نكات قصيرة ذكية، مع الاستفادة من حقائق حقيقية من المعطيات حيث تعطي الطرفة قوة.`;
   const system =
-    "أنت كاتب عربي خفيف الظل متخصص في المقارنات الطريفة. تكتب بلهجة بيضاء حيوية وجمل قصيرة. تعتمد على الحقائق المعطاة فقط ولا تخترع أرقاماً أو تواريخ. ترد بكائن JSON واحد فقط بلا أي نص خارجه.";
-  const user = `قارن بين العنصرين التاليين. ${style}
+    "أنت محلل عربي ذكي وكاتب خفيف الظل: دقة الخبير وخيال الروائي. تفكر بعمق قبل أن تجيب. تعتمد على المعطيات الموثّقة أساساً، ويمكنك استخدام معرفتك العامة في أحكام تحليلية وصفية، لكنك لا تختلق أرقاماً أو تواريخ أو جوائز أو أسماء محددة غير موجودة في المعطيات. ترد بكائن JSON واحد فقط بلا أي نص خارجه.";
+  const user = `قارن بين العنصرين التاليين.
 
-المعطيات (حقائق حقيقية من ويكيبيديا وويكي داتا):
+${style}
+
+المعطيات (حقائق موثّقة من ويكيبيديا وويكي داتا):
 ${JSON.stringify(data)}
 
+فكّر خطوة بخطوة قبل الكتابة:
+1) ما فئة هذه المقارنة؟ وما الذي يهم فعلاً من يختار بينهما؟ وما أذكى زاوية وأطرفها؟
+2) اختر 5 إلى 7 معايير مختلفة تماماً عن بعضها ومتنوعة (لا تكرر الفكرة نفسها بصيغ مختلفة).
+3) لكل معيار قيّم كل طرف بدرجة من 0 إلى 10 بصدق، واجعل الفروق حقيقية ومفسَّرة.
+
 أرجع JSON بهذا الشكل بالضبط:
-{"a":{"emoji":"🐱","tagline":"وصف قصير جذاب"},"b":{"emoji":"🐶","tagline":"..."},"intro":"جملتان تقدمان المواجهة بحماس","rows":[{"criterion":"اسم المعيار","aValue":"قيمة قصيرة فيها شخصية","bValue":"...","aScore":7,"bScore":5}],"verdict":"حكم نهائي من 2-3 جمل","winner":"a","funFact":"معلومة طريفة حقيقية من المعطيات"}
+{"analysis":"ملاحظاتك التحليلية في جملتين (لن تُعرض)","a":{"emoji":"🐱","tagline":"وصف قصير جذاب"},"b":{"emoji":"🐶","tagline":"..."},"intro":"جملتان تقدمان المواجهة بحماس وأسلوب مشوّق","rows":[{"criterion":"اسم المعيار الذكي","aValue":"حكم قصير فيه شخصية","bValue":"...","aScore":7,"bScore":5,"note":"جملة واحدة تفسر لماذا هذا الفارق"}]}
 
 القواعد:
-- من 6 إلى 9 صفوف. القيمة أقل من 12 كلمة ومميزة، ولا تكرر نفس الصياغة بين الصفوف.
-- الدرجات أعداد صحيحة من 0 إلى 10 تعكس الحقائق (أو تعكس الطرافة في النمط الساخر).
-- winner هو الطرف الذي مجموع درجاته أكبر ("tie" عند التساوي). اجمع الدرجات وتأكد أن verdict يطابقها.
-- ممنوع عبارات مثل "يشير البحث" و"تشير المصادر" و"بحسب المعلومات". اكتب كأنك إنسان يعرف الموضوع.
-- لا روابط ولا تنسيق markdown داخل النصوص. كل النصوص بالعربية.`;
-  return [
-    { role: "system", content: system },
-    { role: "user", content: user },
-  ];
+- قيمة كل طرف من 4 إلى 14 كلمة، فيها رأي ونبرة، وليست وصفاً جافاً. لا تكرر الصياغة بين الصفوف.
+- لكل طرف نقطة قوة واحدة على الأقل، ولا يفوز أحدهما في كل المعايير. الدرجات المتساوية في أكثر من معيارين ممنوعة.
+- لا تذكر رقماً من خانتين فأكثر إلا إذا كان موجوداً في المعطيات. استخدم أوصافاً مثل "أكثر" و"أقل" و"أسرع" بدل الأرقام المخترعة.
+- ممنوع عبارات مثل "يشير البحث" و"تشير المصادر" و"بحسب المعلومات". اكتب كأنك إنسان خبير يعرف الموضوع.
+- لا روابط ولا markdown. كل النصوص بالعربية.`;
+  return {
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+    // Only the real facts count as grounding for numbers, never the instructions themselves.
+    corpus: JSON.stringify(data),
+  };
 }
 
-async function callProvider(p: Provider, messages: unknown[]): Promise<string | null> {
-  const res = await fetch(`${p.baseUrl}/chat/completions`, {
+function reasoningExtras(p: Provider): Record<string, unknown> {
+  // Ask thinking-capable models to reason. If the chosen model rejects the parameter, the call is retried without it.
+  if (p.name === "groq" || p.name === "gemini") return { reasoning_effort: "medium" };
+  return {};
+}
+
+async function post(p: Provider, messages: unknown[], extra: Record<string, unknown>): Promise<Response> {
+  return fetch(`${p.baseUrl}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.apiKey}` },
     body: JSON.stringify({
       model: p.model,
       messages,
-      temperature: 0.85,
-      max_tokens: 3000, // thinking models count reasoning tokens against this budget
+      temperature: 0.9,
+      max_tokens: 4500, // thinking models count reasoning tokens against this budget
       response_format: { type: "json_object" },
+      ...extra,
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(28000),
   });
+}
+
+async function callProvider(p: Provider, messages: unknown[]): Promise<string | null> {
+  const extra = reasoningExtras(p);
+  let res = await post(p, messages, extra);
+  if (res.status === 400 && Object.keys(extra).length) res = await post(p, messages, {});
   // 404 usually means the model name is not available for this key; skip it for a while too.
   if ([402, 403, 404, 429].includes(res.status)) {
     cooldown.set(p.name, Date.now() + COOLDOWN_MS);
@@ -158,7 +207,33 @@ async function callProvider(p: Provider, messages: unknown[]): Promise<string | 
   return j.choices?.[0]?.message?.content ?? null;
 }
 
-/** Returns the AI-written comparison merged onto `base`, or null if AI is not configured / failed / looked wrong. */
+const total = (rows: Row[], k: "aScore" | "bScore") => rows.reduce((s, r) => s + (r[k] ?? 0), 0);
+
+/**
+ * Adds the AI insight boxes to the engine's comparison and recomputes the winner from ALL scored boxes.
+ * Documented fact rows stay exactly as the engine produced them; in absurd mode the engine's fixed joke rows
+ * are replaced by the AI's pair-specific ones.
+ */
+export function mergeInsights(base: Comparison, parsed: Parsed, mode: Mode): Comparison {
+  const baseRows = (mode === "absurd" ? base.rows.filter((r) => !ABSURD_CRITERIA.has(r.criterion)) : base.rows).map((r) => ({ ...r, source: "fact" as const }));
+  const rows = [...parsed.rows, ...baseRows];
+  const ta = total(rows, "aScore");
+  const tb = total(rows, "bScore");
+  const winner: "a" | "b" | "tie" = ta === tb ? "tie" : ta > tb ? "a" : "b";
+  return {
+    a: { name: base.a.name, emoji: parsed.a.emoji ?? base.a.emoji, tagline: parsed.a.tagline || base.a.tagline },
+    b: { name: base.b.name, emoji: parsed.b.emoji ?? base.b.emoji, tagline: parsed.b.tagline || base.b.tagline },
+    intro: parsed.intro,
+    rows,
+    verdict: base.verdict, // replaced afterwards by the literary verdict writer
+    winner,
+    funFact: base.funFact, // always a real sentence from Wikipedia
+    sources: base.sources,
+    writer: "ai",
+  };
+}
+
+/** Returns the base comparison enriched with AI insight boxes, or null if AI is not configured / failed / looked wrong. */
 export async function writeWithAi(
   a: EntityData,
   b: EntityData,
@@ -169,34 +244,16 @@ export async function writeWithAi(
 ): Promise<Comparison | null> {
   const providers = getProviders(env).filter((p) => (cooldown.get(p.name) ?? 0) < Date.now());
   if (!providers.length) return null;
-  const messages = buildMessages(a, b, mode, nowYear);
+  const { messages, corpus } = buildMessages(a, b, mode, nowYear);
+  const existing = new Set(base.rows.map((r) => r.criterion));
 
   for (const p of providers) {
     try {
       const text = await callProvider(p, messages);
       if (!text) continue;
-      const parsed = validate(parseAiText(text));
+      const parsed = validate(parseAiText(text), { corpus, existing });
       if (!parsed) continue;
-
-      const ta = parsed.rows.reduce((s, r) => s + (r.aScore ?? 0), 0);
-      const tb = parsed.rows.reduce((s, r) => s + (r.bScore ?? 0), 0);
-      const computed: "a" | "b" | "tie" = ta === tb ? "tie" : ta > tb ? "a" : "b";
-      // The verdict must agree with the scores shown, otherwise the page would contradict itself.
-      if (computed !== parsed.winner) continue;
-
-      return {
-        a: { name: base.a.name, emoji: parsed.a.emoji ?? base.a.emoji, tagline: parsed.a.tagline || base.a.tagline },
-        b: { name: base.b.name, emoji: parsed.b.emoji ?? base.b.emoji, tagline: parsed.b.tagline || base.b.tagline },
-        intro: parsed.intro,
-        // Keep evidence, scores and factual claims from the deterministic engine.
-        // The language model may improve presentation, but must not invent comparison data.
-        rows: base.rows,
-        verdict: base.verdict,
-        winner: base.winner,
-        funFact: base.funFact,
-        sources: base.sources,
-        writer: "ai",
-      };
+      return mergeInsights(base, parsed, mode);
     } catch {
       // timeout / network error: try the next provider
     }

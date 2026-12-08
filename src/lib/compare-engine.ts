@@ -264,6 +264,9 @@ const ABSURD: { criterion: string; tiers: [string, string, string, string] }[] =
   { criterion: "مدى إقناعه لجدتك بتناول طعام إضافي", tiers: ["جدتك تتجاهله", "تبتسم ولا تأكل", "تأكل نصف صحن", "تطبخ له وليمة كاملة"] },
 ];
 
+/** Names of the built-in joke criteria, so an AI-written set can replace them. */
+export const ABSURD_CRITERIA = new Set(ABSURD.map((c) => c.criterion));
+
 export function absurdRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
   const real = factRows(a, b, nowYear).slice(0, 3);
   const fun = ABSURD.map((c) => {

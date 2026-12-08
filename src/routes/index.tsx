@@ -140,7 +140,7 @@ function Index() {
             disabled={m.isPending || !a.trim() || !b.trim()}
             className="cta mt-6 flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-bold disabled:opacity-60"
           >
-            {m.isPending ? (<><Loader2 className="size-5 animate-spin" /> نبحث في الإنترنت ونجهّز المقارنة…</>) : (<>قارن <ArrowLeft className="size-5" /></>)}
+            {m.isPending ? (<><Loader2 className="size-5 animate-spin" /> نبحث ونفكّر ونجهّز المقارنة…</>) : (<>قارن <ArrowLeft className="size-5" /></>)}
           </button>
         )}
         {error && <p className="mt-4 rounded-xl bg-destructive/10 p-3 text-center text-sm text-destructive">{error}</p>}
@@ -182,11 +182,16 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
     { title: "المواصفات العامة", icon: FileText, match: /.*/ },
   ];
   const used = new Set<string>();
-  const sections = groups.map((g) => {
-    const rows = r.rows.filter((row) => !used.has(row.criterion) && g.match.test(row.criterion));
-    rows.forEach((row) => used.add(row.criterion));
-    return { ...g, rows };
-  }).filter((g) => g.rows.length > 0);
+  const aiRows = r.rows.filter((row) => row.source === "ai");
+  const factRows = r.rows.filter((row) => row.source !== "ai");
+  const sections = [
+    { title: "التحليل الذكي", icon: Sparkles, match: /^$/, rows: aiRows, ai: true },
+    ...groups.map((g) => {
+      const rows = factRows.filter((row) => !used.has(row.criterion) && g.match.test(row.criterion));
+      rows.forEach((row) => used.add(row.criterion));
+      return { ...g, rows, ai: false };
+    }),
+  ].filter((g) => g.rows.length > 0);
   const copy = () => {
     const t = `${r.a.name} ضد ${r.b.name}\n` + r.rows.map((x) => `• ${x.criterion}: ${x.aValue} | ${x.bValue}`).join("\n") + `\n🏆 ${winnerName}\n${r.verdict}`;
     void navigator.clipboard.writeText(t);
@@ -213,7 +218,11 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
             <section key={section.title} className="glass overflow-hidden rounded-[1.7rem]">
               <div className="flex items-center justify-between gap-3 border-b border-white/60 bg-white/35 px-4 py-3">
                 <h3 className="flex items-center gap-2 font-extrabold"><Icon className="size-5 text-primary" />{section.title}</h3>
-                <span className="h-2 w-16 rounded-full bg-gradient-to-l from-cyan-400 via-violet-500 to-indigo-500 opacity-80" />
+                {section.ai ? (
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">تقدير ذكي · ليس رقماً موثّقاً</span>
+                ) : (
+                  <span className="h-2 w-16 rounded-full bg-gradient-to-l from-cyan-400 via-violet-500 to-indigo-500 opacity-80" />
+                )}
               </div>
               <div className="space-y-3 p-3 sm:p-4">
                 {section.rows.map((row) => (
@@ -240,6 +249,7 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
       <section className="glass-soft rounded-2xl p-4 text-xs leading-relaxed text-muted-foreground">
         <h3 className="mb-1 font-bold text-foreground">ملاحظة حول الدرجات</h3>
         الصفوف التي لا تحتوي على شريط تقييم تعرض حقائق وصفية فقط. و«غير متوفر» تعني أن المصدر لم يقدم قيمة موثوقة، ولا تعني أن القيمة تساوي صفرًا.
+        {aiRows.length > 0 && " درجات «التحليل الذكي» أحكام تقديرية كتبها نموذج ذكاء اصطناعي استناداً إلى الحقائق الموثّقة، وهي مفتوحة للنقاش."}
       </section>
 
       {r.sources.length > 0 && (
@@ -287,6 +297,7 @@ function ComparisonMetric({ row, aName, bName }: { row: Comparison["rows"][numbe
         <span className="text-[10px] font-black text-muted-foreground">VS</span>
         <MetricValue name={bName} value={row.bValue} score={row.bScore} win={bWins} tone="b" />
       </div>
+      {row.note && <p className="mt-3 rounded-xl bg-primary/5 px-3 py-2 text-center text-xs leading-relaxed text-muted-foreground">💡 {row.note}</p>}
     </div>
   );
 }
