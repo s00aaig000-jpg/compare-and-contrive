@@ -227,7 +227,7 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
               <div className="flex items-center justify-between gap-3 border-b border-white/60 bg-white/35 px-4 py-3">
                 <h3 className="flex items-center gap-2 font-extrabold"><Icon className="size-5 text-primary" />{section.title}</h3>
                 {section.ai ? (
-                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">تحليل تقديري وليس حقيقة رقمية</span>
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">زوايا مرحة وتقديرية · ليست حقائق موثقة</span>
                 ) : section.playful ? (
                   <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">خيال للضحك فقط</span>
                 ) : (
