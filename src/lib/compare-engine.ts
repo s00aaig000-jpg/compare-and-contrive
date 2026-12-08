@@ -71,9 +71,10 @@ export const ITEM_PROPS: { id: string; label: string }[] = [
   { id: "P463", label: "العضويات" },
   { id: "P1344", label: "المشاركات البارزة" },
   { id: "P793", label: "الأحداث المهمة" },
+  { id: "P1830", label: "ما يملكه / ما يتبعه" },
 ];
 
-export const DATE_PROPS = ["P571", "P569", "P577"];
+export const DATE_PROPS = ["P571", "P569", "P577", "P570", "P576"];
 export const TYPE_PROP = "P31";
 
 /** Every Wikidata property the fetcher needs to keep. */
