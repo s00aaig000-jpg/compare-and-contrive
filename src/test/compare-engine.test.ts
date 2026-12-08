@@ -63,6 +63,8 @@ describe("buildComparison", () => {
     expect(r.winner).toBe("a");
     expect(r.a.emoji).toBe("🐱");
     expect(r.b.emoji).toBe("🐶");
+    const articleLength = r.rows.find((x) => x.criterion.includes("حجم المحتوى"));
+    expect(articleLength?.aScore).toBeNull(); // More text about an entity does not make it better.
     const weight = r.rows.find((x) => x.criterion === "الكتلة");
     expect(weight?.aValue).toContain("كيلوغرام");
     expect(weight?.aScore).toBeNull(); // Weight is descriptive, not universally better when larger.
