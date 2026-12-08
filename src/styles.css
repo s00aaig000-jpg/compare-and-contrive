@@ -162,21 +162,23 @@
 
 .app-bg {
   background:
-    radial-gradient(60% 40% at 0% 30%, oklch(0.6 0.2 278 / 0.35), transparent 70%),
-    radial-gradient(50% 40% at 100% 60%, oklch(0.75 0.08 200 / 0.35), transparent 70%),
-    radial-gradient(70% 50% at 50% 100%, oklch(0.55 0.2 285 / 0.25), transparent 70%),
-    var(--background);
+    radial-gradient(55% 42% at 0% 22%, oklch(0.72 0.16 285 / 0.38), transparent 72%),
+    radial-gradient(58% 48% at 100% 38%, oklch(0.78 0.12 205 / 0.42), transparent 72%),
+    radial-gradient(68% 52% at 48% 100%, oklch(0.68 0.16 255 / 0.3), transparent 72%),
+    linear-gradient(145deg, oklch(0.97 0.025 280), oklch(0.96 0.035 220) 52%, oklch(0.97 0.02 285));
+  background-attachment: fixed;
 }
 @utility glass {
-  background: oklch(1 0 0 / 0.55);
-  border: 1px solid oklch(1 0 0 / 0.8);
-  box-shadow: 0 10px 40px -12px oklch(0.4 0.15 278 / 0.35), inset 0 1px 0 oklch(1 0 0 / 0.9);
-  backdrop-filter: blur(18px);
+  background: linear-gradient(145deg, oklch(1 0 0 / 0.72), oklch(0.96 0.035 270 / 0.48));
+  border: 1px solid oklch(1 0 0 / 0.82);
+  box-shadow: 0 14px 38px -16px oklch(0.42 0.15 278 / 0.38), inset 0 1px 0 oklch(1 0 0 / 0.95);
+  backdrop-filter: blur(22px) saturate(145%);
 }
 @utility glass-soft {
-  background: oklch(1 0 0 / 0.5);
-  border: 1px solid oklch(1 0 0 / 0.7);
-  box-shadow: 0 4px 20px -8px oklch(0.4 0.15 278 / 0.25);
+  background: linear-gradient(145deg, oklch(1 0 0 / 0.68), oklch(0.97 0.025 245 / 0.46));
+  border: 1px solid oklch(1 0 0 / 0.78);
+  box-shadow: 0 7px 22px -12px oklch(0.4 0.15 278 / 0.3), inset 0 1px 0 oklch(1 0 0 / 0.72);
+  backdrop-filter: blur(16px) saturate(135%);
 }
 @utility vs-orb {
   display: flex; align-items: center; justify-content: center;
