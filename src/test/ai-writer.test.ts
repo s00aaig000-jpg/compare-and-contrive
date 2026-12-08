@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildComparison, type EntityData } from "@/lib/compare-engine";
+import { buildComparison, countRoundPoints, type EntityData } from "@/lib/compare-engine";
 import { getProviders, mergeInsights, numbersGrounded, parseAiText, resetCooldowns, validate, writeWithAi } from "@/lib/ai-writer";
 
 const ent = (over: Partial<EntityData>): EntityData => ({
@@ -30,7 +30,7 @@ const insight = (i: number, sa: number, sb: number, extra: Record<string, unknow
   note: "لأن الفارق واضح في الاستخدام اليومي",
   ...extra,
 });
-const rows = () => [insight(1, 9, 4), insight(2, 5, 8), insight(3, 7, 6), insight(4, 8, 3), insight(5, 4, 7)];
+const rows = () => Array.from({ length: 12 }, (_, i) => insight(i + 1, i % 2 ? 4 + (i % 5) : 9, i % 2 ? 9 : 3 + (i % 4)));
 const good = (over: Record<string, unknown> = {}) => ({
   analysis: "ملاحظات داخلية",
   a: { emoji: "☕ قهوة", tagline: "وقود الصباح" },
@@ -79,30 +79,17 @@ describe("validate", () => {
   it("accepts fenced JSON, cleans markdown and marks rows as AI", () => {
     const text = "```json\n" + JSON.stringify(good({ intro: "مواجهة **ساخنة** [المصدر](https://x.com) بين مشروبين." })) + "\n```";
     const v = validate(parseAiText(text));
-    expect(v?.rows.length).toBe(5);
+    expect(v?.rows.length).toBe(12);
     expect(v?.rows.every((r) => r.source === "ai" && r.note)).toBe(true);
     expect(v?.intro).not.toContain("http");
     expect(v?.a.emoji).toBe("☕");
   });
-  it("drops rows with invented numbers, banned phrases or duplicate criteria, and needs 4 good rows", () => {
+  it("drops rows with invented numbers, banned phrases or duplicate criteria, and needs 10 good rows", () => {
     const bad = [insight(1, 9, 4, { aValue: "فاز بـ 17 جائزة عالمية" }), insight(2, 5, 8, { note: "يشير البحث إلى ذلك" })];
     expect(validate(good({ rows: [...bad, insight(3, 7, 6), insight(4, 8, 3), insight(5, 4, 7)] }), { corpus: "{}" })).toBeNull();
-    expect(validate(good({ rows: [...bad, ...rows()] }), { corpus: "{}" })?.rows.length).toBe(5);
-    expect(validate(good({ rows: rows() }), { existing: new Set(["معيار ذكي 1", "معيار ذكي 2"]) })).toBeNull();
+    expect(validate(good({ rows: [...bad, ...rows()] }), { corpus: "{}" })?.rows.length).toBe(12);
+    expect(validate(good({ rows: rows() }), { existing: new Set(["معيار ذكي 1", "معيار ذكي 2", "معيار ذكي 3"]) })).toBeNull();
   });
-  it("accepts witty notes only for known factual criteria and rejects invented numbers", () => {
-    const criterion = "الانتشار العالمي (عدد لغات ويكيبيديا)";
-    const parsed = validate(good({
-      factNotes: [
-        { criterion, note: "هنا دخل الطرفان سباق الانتشار، وأحدهما يلوّح بخريطة أكبر." },
-        { criterion: "جائزة غير موجودة", note: "فاز بجائزة خيالية." },
-        { criterion, note: "حصد 99 مشاهدة إضافية." },
-      ],
-    }), { factCriteria: [criterion], corpus: JSON.stringify({ views: "200" }) });
-    expect(parsed?.factNotes).toHaveLength(1);
-    expect(parsed?.factNotes[0]?.criterion).toBe(criterion);
-  });
-
   it("rejects a table where every box is a draw, garbage, or a missing intro", () => {
     expect(validate(good({ rows: [1, 2, 3, 4].map((i) => insight(i, 6, 6)) }))).toBeNull();
     expect(validate(parseAiText("not json"))).toBeNull();
@@ -111,24 +98,24 @@ describe("validate", () => {
 });
 
 describe("mergeInsights", () => {
-  it("keeps fact rows, puts AI rows first and recomputes the winner from all scored rows", () => {
+  it("keeps documented facts first, then analytical rounds, and counts round wins", () => {
     const base = buildComparison(a, b, "logical", 2026);
     const parsed = validate(good())!;
     const r = mergeInsights(base, parsed, "logical");
-    expect(r.rows.slice(0, 5).every((x) => x.source === "ai")).toBe(true);
-    expect(r.rows.slice(5).every((x) => x.source === "fact")).toBe(true);
-    expect(r.rows.length).toBe(5 + base.rows.length);
-    const ta = r.rows.reduce((s, x) => s + (x.aScore ?? 0), 0);
-    const tb = r.rows.reduce((s, x) => s + (x.bScore ?? 0), 0);
-    expect(r.winner).toBe(ta === tb ? "tie" : ta > tb ? "a" : "b");
+    expect(r.rows.slice(0, base.rows.length).every((x) => x.source === "fact")).toBe(true);
+    expect(r.rows.slice(base.rows.length).every((x) => x.source === "ai")).toBe(true);
+    expect(r.rows.length).toBe(12 + base.rows.length);
+    const points = countRoundPoints(r.rows);
+    expect(r.winner).toBe(points.a === points.b ? "tie" : points.a > points.b ? "a" : "b");
+    expect(points.rounds).toBeGreaterThanOrEqual(10);
     expect(r.funFact).toBe(base.funFact);
     expect(r.sources).toEqual(base.sources);
   });
-  it("replaces the fixed joke rows in absurd mode but keeps real fact rows", () => {
+
+  it("does not inject fictional criteria through legacy mode", () => {
     const base = buildComparison(a, b, "absurd", 2026);
     const r = mergeInsights(base, validate(good())!, "absurd");
-    expect(r.rows.some((x) => x.source === "playful")).toBe(false);
-    expect(r.rows.filter((x) => x.source === "fact").length).toBe(base.rows.filter((x) => x.source !== "playful").length);
+    expect(r.rows.filter((x) => x.source === "fact").length).toBe(base.rows.length);
   });
 });
 
@@ -145,7 +132,7 @@ describe("writeWithAi", () => {
     mockFetch(() => chat(good()));
     const r = await writeWithAi(a, b, "logical", base, { GROQ_API_KEY: "k" }, 2026);
     expect(r?.writer).toBe("ai");
-    expect(r?.rows.filter((x) => x.source === "ai").length).toBe(5);
+    expect(r?.rows.filter((x) => x.source === "ai").length).toBe(12);
     expect(r?.intro).toContain("مواجهة ساخنة");
     expect(calls[0]?.url).toContain("api.groq.com");
     expect(calls[0]?.body.reasoning_effort).toBe("medium");

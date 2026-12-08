@@ -8,9 +8,9 @@ export type Row = {
   bValue: string;
   aScore: number | null;
   bScore: number | null;
-  // "ai" = analytic judgment written by an AI model (an estimate, not a documented figure).
-  source?: "fact" | "ai" | "playful";
-  // One short line of context or playful commentary; it never replaces the underlying value.
+  // "ai" = an explicit analytical estimate, not a documented fact.
+  source?: "fact" | "ai";
+  // A short explanation of the criterion; it never replaces the underlying value.
   note?: string;
 };
 export type Comparison = {

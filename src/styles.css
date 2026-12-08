@@ -272,6 +272,8 @@
 .cta-button:hover:not(:disabled)::after { inset-inline-start: 125%; }
 .cta-button:active:not(:disabled) { transform: translateY(0) scale(.985); }
 .cta-button.is-thinking { animation: thinking-glow 1.8s ease-in-out infinite; }
+.compare-vs-button:not(:disabled) { animation: compare-ready 2.8s ease-in-out infinite; }
+.compare-vs-button:focus-visible { outline: 3px solid oklch(0.68 0.16 278 / .72); outline-offset: 4px; }
 .result-flow > * { animation: rise-in 620ms cubic-bezier(.2,.75,.25,1) both; }
 .result-flow > *:nth-child(1) { animation-delay: 0ms; }
 .result-flow > *:nth-child(2) { animation-delay: 90ms; }
@@ -297,14 +299,15 @@
 @keyframes arena-pulse { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.08) rotate(7deg); } }
 @keyframes choice-pop { 0% { transform: scale(.96); } 65% { transform: scale(1.035); } 100% { transform: scale(1); } }
 @keyframes thinking-glow { 0%,100% { box-shadow: 0 12px 30px -10px oklch(0.35 0.2 278 / .55); } 50% { box-shadow: 0 15px 38px -8px oklch(0.5 0.22 278 / .78); } }
+@keyframes compare-ready { 0%,100% { box-shadow: 0 12px 30px -10px oklch(0.35 0.2 278 / .48); } 50% { box-shadow: 0 16px 38px -8px oklch(0.5 0.22 278 / .68); } }
 @keyframes metric-arrive { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes score-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
   .app-shell::before, .app-shell::after, .app-header, .home-panel, .vs-orb, .mode-option.is-selected,
-  .cta-button.is-thinking, .result-flow > *, .metric-card, .score-fill {
+  .cta-button.is-thinking, .compare-vs-button, .result-flow > *, .metric-card, .score-fill {
     animation: none !important;
   }
-  .field-shell, .interactive-input, .swap-orb, .mode-option, .idea-chip, .cta-button, .side-card, .result-group, .metric-card {
+  .field-shell, .interactive-input, .swap-orb, .mode-option, .idea-chip, .cta-button, .compare-vs-button, .side-card, .result-group, .metric-card {
     transition: none !important;
   }
 }
