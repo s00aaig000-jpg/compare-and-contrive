@@ -229,9 +229,9 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
         <div className="flex items-start gap-3">
           <div className="rounded-2xl bg-primary/10 p-2.5"><Award className="size-7 text-primary" /></div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-muted-foreground">خلاصة المواجهة</p>
-            <h3 className="mt-1 text-lg font-extrabold">الفائز: {winnerName}</h3>
-            <p className="mt-2 text-sm leading-relaxed">{r.verdict}</p>
+            <p className="text-xs font-bold tracking-wide text-primary">الحُكم الختامي · مرافعة الأدلة</p>
+            <h3 className="mt-1 text-lg font-extrabold">{r.winner === "tie" ? "انتهت المواجهة بالتعادل" : `الحكم لصالح: ${winnerName}`}</h3>
+            <p className="mt-3 border-r-2 border-primary/50 pr-3 text-[15px] leading-8 text-foreground/90">{r.verdict}</p>
             <p className="mt-3 rounded-2xl bg-white/45 p-3 text-sm leading-relaxed"><Sparkles className="ml-1 inline size-4 text-primary" />{r.funFact}</p>
           </div>
         </div>
