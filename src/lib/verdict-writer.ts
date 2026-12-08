@@ -2,6 +2,22 @@ import { getProviders } from "./ai-writer";
 import type { EntityData, Mode } from "./compare-engine";
 import type { Comparison } from "./compare-types";
 
+function literaryFallback(a: EntityData, b: EntityData, mode: Mode, comparison: Comparison): string {
+  const scored = comparison.rows.filter((r) => r.aScore !== null && r.bScore !== null);
+  const totalA = scored.reduce((n, r) => n + (r.aScore ?? 0), 0);
+  const totalB = scored.reduce((n, r) => n + (r.bScore ?? 0), 0);
+  if (comparison.winner === 'tie') return 'لم تُسدل الستارة على منتصر؛ فقد انتهت المواجهة بين «' + a.label + '» و«' + b.label + '» بتعادل تفرضه حصيلة المعايير المقاسة. لم يستطع أيّ الطرفين حسم الميزان لصالحه، فتواجهت الحجج دون راية نصر. وما لم تتوافر له بيانات كافية يظل خارج الحكم؛ فالصمت في السجلات ليس هزيمة، والبلاغة لا تصنع دليلاً من فراغ. هذا فصلٌ ينتهي بالمصافحة، لا برفع راية نصرٍ زائفة.';
+  const win = comparison.winner === 'a' ? a : b;
+  const lose = comparison.winner === 'a' ? b : a;
+  const winTotal = comparison.winner === 'a' ? totalA : totalB;
+  const loseTotal = comparison.winner === 'a' ? totalB : totalA;
+  const advantages = scored.filter((r) => comparison.winner === 'a' ? (r.aScore ?? 0) > (r.bScore ?? 0) : (r.bScore ?? 0) > (r.aScore ?? 0)).slice(0, 3).map((r) => r.criterion);
+  const rivalWins = scored.filter((r) => comparison.winner === 'a' ? (r.bScore ?? 0) > (r.aScore ?? 0) : (r.aScore ?? 0) > (r.bScore ?? 0)).slice(0, 2).map((r) => r.criterion);
+  const unknown = comparison.rows.filter((r) => r.aValue === 'غير متوفر' || r.bValue === 'غير متوفر').slice(0, 2).map((r) => r.criterion);
+  const tone = mode === 'absurd' ? 'وفي هذه الملحمة العبثية، بدا الميزان كأنه قاضٍ استيقظ بعد ثلاث فناجين قهوة؛ ومع ذلك أعلن حكمه وفق الأرقام الموضوعة أمامه.' : 'وهذا حكمٌ على هذه الجولة ومعاييرها، لا على القيمة المطلقة لأيٍّ منهما.';
+  return 'انتهى السجال، وارتفعت راية «' + win.label + '» في هذه الجولة! لم يكن الانتصار انطباعاً عابراً؛ فقد حسمت المؤشرات القابلة للتقييم النتيجة بمجموع ' + winTotal + ' نقطة، مقابل ' + loseTotal + ' لـ«' + lose.label + '». ' + (advantages.length ? 'وكانت أبرز مواطن التفوق في ' + advantages.join('، ') + '، حيث مالت الكفة بوضوح إلى المنتصر. ' : 'وجاء الحسم من المحصلة الإجمالية، لا من معيار منفرد. ') + (rivalWins.length ? 'ومع ذلك، لم يكن الطرف الآخر ظلاً في ساحة النزال؛ فقد سجّل أفضلية في ' + rivalWins.join(' و') + '، وهي نقطة تُحسب له. ' : 'أما الطرف الآخر، فلم تظهر له أفضلية رقمية ضمن المعايير المقاسة، لكن ذلك لا ينتقص من جوانب لم تشملها البيانات. ') + (unknown.length ? 'وتبقى ' + unknown.join(' و') + ' خارج ميزان الحكم لغياب قيمة موثوقة. ' : '') + tone + ' وهكذا يُطوى هذا الفصل بفوزٍ تحدده الأدلة، لا بادعاءٍ يتجاوزها.';
+}
+
 /** Writes a literary closing judgment using only the comparison's verified rows and computed winner. */
 export async function writeLiteraryVerdict(
   a: EntityData,
@@ -11,7 +27,7 @@ export async function writeLiteraryVerdict(
 ): Promise<string> {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
   const providers = getProviders(env);
-  if (!providers.length) return comparison.verdict;
+  if (!providers.length) return literaryFallback(a, b, mode, comparison);
 
   const scoreRows = comparison.rows.filter((r) => r.aScore !== null && r.bScore !== null);
   const totals = {
@@ -59,5 +75,5 @@ ${JSON.stringify(evidence)}
       // Keep the deterministic verdict if a provider is unavailable.
     }
   }
-  return comparison.verdict;
+  return literaryFallback(a, b, mode, comparison);
 }
