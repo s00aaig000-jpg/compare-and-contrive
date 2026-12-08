@@ -209,6 +209,24 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
           <SideCard s={r.b} tone="b" />
         </div>
         <p className="mt-4 text-center text-sm leading-relaxed text-muted-foreground">{r.intro}</p>
+        {r.intelligence && (
+          <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-3 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-primary">تحليل طبيعة المواجهة</span>
+              <span className="rounded-full bg-background/70 px-2 py-1 text-[11px] font-semibold">{r.intelligence.relationLabel}</span>
+            </div>
+            <p className="mt-2 leading-relaxed text-muted-foreground">{r.intelligence.interpretation}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{r.a.name}: <strong className="text-foreground">{r.intelligence.aKindLabel}</strong> · {r.b.name}: <strong className="text-foreground">{r.intelligence.bKindLabel}</strong></p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-xl bg-background/70 p-2">اكتمال ملف العنصرين <strong className="block text-base text-foreground">{r.intelligence.profileCompleteness}%</strong></div>
+              <div className="rounded-xl bg-background/70 p-2">المعايير ذات الدرجات <strong className="block text-base text-foreground">{r.intelligence.evidenceCoverage}%</strong></div>
+            </div>
+            <p className="mt-3 text-xs font-bold">معايير مقترحة لهذه المواجهة</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {r.intelligence.recommendedCriteria.slice(0, 6).map((criterion) => <span key={criterion} className="rounded-full border border-primary/15 bg-background/70 px-2.5 py-1 text-[11px]">{criterion}</span>)}
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="space-y-4">

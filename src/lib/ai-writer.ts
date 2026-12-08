@@ -230,6 +230,7 @@ export function mergeInsights(base: Comparison, parsed: Parsed, mode: Mode): Com
     funFact: base.funFact, // always a real sentence from Wikipedia
     sources: base.sources,
     writer: "ai",
+    ...(base.intelligence ? { intelligence: base.intelligence } : {}),
   };
 }
 
