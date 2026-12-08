@@ -10,7 +10,7 @@ export type Row = {
   bScore: number | null;
   // "ai" = analytic judgment written by an AI model (an estimate, not a documented figure).
   source?: "fact" | "ai" | "playful";
-  // One short line explaining why the scores differ (AI rows only).
+  // One short line of context or playful commentary; it never replaces the underlying value.
   note?: string;
 };
 export type Comparison = {
