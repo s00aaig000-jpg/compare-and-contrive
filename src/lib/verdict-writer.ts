@@ -4,7 +4,7 @@ import type { Comparison } from "./compare-types";
 
 const formatPoints = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(1);
 
-function literaryFallback(a: EntityData, b: EntityData, _mode: Mode, comparison: Comparison): string {
+function literaryFallback(a: EntityData, b: EntityData, _mode: Mode, comparison: Comparison, nonce = ""): string {
   const points = countRoundPoints(comparison.rows);
   const scoreLine = `النتيجة ${formatPoints(points.a)} مقابل ${formatPoints(points.b)} من ${points.rounds} جولة.`;
   const facts = comparison.rows
@@ -12,6 +12,9 @@ function literaryFallback(a: EntityData, b: EntityData, _mode: Mode, comparison:
     .slice(0, 2)
     .map((row) => `${row.criterion}: ${a.label} ${row.aValue}، و${b.label} ${row.bValue}`)
     .join("؛ ");
+  if (points.rounds === 0) {
+    return `سجّلت المصادر حقائق الطرفين، لكن جولات التحكيم لم تبدأ بعد. لا نقاط ولا فائز في هذه الجولة؛ لا تُرفع راية قبل أن تتوفر معايير عادلة.${facts ? ` ومن سجل الوقائع: ${facts}.` : ""}`;
+  }
   if (comparison.winner === "tie") {
     return `ارتفع الغبار في ميدان ${a.label} ضد ${b.label}، وتبادلت الكفتان التقدم حتى آخر جولة. ${scoreLine} لكن الرايتين بقيتا على الارتفاع نفسه؛ لا منتصر اليوم، والحقائق لا تمنح التاج بالمجاملة.${facts ? ` ومن سجل المواجهة: ${facts}.` : ""}`;
   }
@@ -39,7 +42,7 @@ function literaryFallback(a: EntityData, b: EntityData, _mode: Mode, comparison:
     `وعندما خفت الغبار، كان ${win.label} آخر من بقي واقفاً في سجل النقاط، بينما حفظ ${lose.label} شرف المقاومة.`,
     `ومع الضربة الأخيرة في جولات التقييم، حسم ${win.label} المشهد، وانحنى الميدان لنتيجة النقاط لا للضجيج.`
   ];
-  const seed = (a.id.charCodeAt(0) + b.id.charCodeAt(0) + points.rounds) % scenes.length;
+  const seed = (a.id.charCodeAt(0) + b.id.charCodeAt(0) + points.rounds + nonce.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0)) % scenes.length;
   return `${facts ? `بدأ السجل بحقيقة واضحة: ${facts}. ` : ""}${scenes[seed]}. ${scoreLine} تقدّم ${win.label} في ${decisive.join("، ") || "المعايير الحاسمة"}، بينما قاوم ${lose.label} في ${rivalWins.join(" و") || "بقية الجولات"}. ${endings[seed]} هذا نصر في هذه المواجهة وحدها، لا حكم مطلق على قيمة الطرفين.`;
 }
 
@@ -52,7 +55,7 @@ export async function writeLiteraryVerdict(
 ): Promise<string> {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
   const providers = getProviders(env);
-  if (!providers.length) return literaryFallback(a, b, mode, comparison);
+  if (!providers.length) return literaryFallback(a, b, mode, comparison, nonce);
 
   const points = countRoundPoints(comparison.rows);
   const evidence = {
@@ -69,7 +72,7 @@ export async function writeLiteraryVerdict(
   };
   const system = "أنت راوٍ عربي يكتب خاتمة ملحمية قصيرة لمواجهة خيالية. النبرة حماسية وذكية وبها لمسة مفارقة خفيفة، لا نكات منفصلة ولا تهريج. الحقائق تبقى صحيحة، والملحمة استعارة معلنة وليست حدثاً تاريخياً.";
   const user = `اكتب سيناريو ملحمياً واحداً من 55 إلى 85 كلمة، مدمجاً مع ملخص الحقائق، لهذه المقارنة.
-ابدأ بالوقائع المتاحة ثم حوّل نتيجة النقاط إلى مشهد معركة خيالية قصيرة؛ اجعل الطرف صاحب النقاط الأعلى ينتصر في النهاية، واجعل تفاصيل المعركة مستوحاة من طبيعة الطرفين ومن المعايير التي فازا بها.
+ابدأ بالوقائع المتاحة ثم حوّل نتيجة النقاط إلى مشهد معركة خيالية قصيرة؛ اجعل الطرف صاحب النقاط الأعلى ينتصر في النهاية، واجعل تفاصيل المعركة مستوحاة من طبيعة الطرفين ومن المعايير التي فازا بها. الخيال القصصي مسموح ومطلوب: اخترع تحولاً أو مصيراً رمزياً طريفاً للطرف الخاسر، مثل أن يتحول إلى وسادة أو راية أو حصن، لكن اجعل ذلك واضحاً كخيال لا كخبر تاريخي.
 البيانات التالية هي المرجع الوحيد:
 ${JSON.stringify(evidence)}
 
@@ -103,5 +106,5 @@ ${JSON.stringify(evidence)}
       // The deterministic epic fallback is used when the provider is unavailable.
     }
   }
-  return literaryFallback(a, b, mode, comparison);
+  return literaryFallback(a, b, mode, comparison, nonce);
 }

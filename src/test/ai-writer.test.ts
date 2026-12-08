@@ -117,6 +117,11 @@ describe("mergeInsights", () => {
     const r = mergeInsights(base, validate(good())!, "absurd");
     expect(r.rows.filter((x) => x.source === "fact").length).toBe(base.rows.length);
   });
+});
+
+describe("writeWithAi", () => {
+  const base = buildComparison(a, b, "logical", 2026);
+
   it("returns null without any key and never calls the network", async () => {
     mockFetch(() => chat(good()));
     expect(await writeWithAi(a, b, "logical", base, {}, 2026)).toBeNull();
