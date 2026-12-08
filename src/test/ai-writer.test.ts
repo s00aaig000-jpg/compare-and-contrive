@@ -114,8 +114,8 @@ describe("mergeInsights", () => {
   it("replaces the fixed joke rows in absurd mode but keeps real fact rows", () => {
     const base = buildComparison(a, b, "absurd", 2026);
     const r = mergeInsights(base, validate(good())!, "absurd");
-    expect(r.rows.some((x) => x.criterion === "مستوى الدراما")).toBe(false);
-    expect(r.rows.filter((x) => x.source === "fact").length).toBe(3);
+    expect(r.rows.some((x) => x.source === "playful")).toBe(false);
+    expect(r.rows.filter((x) => x.source === "fact").length).toBe(base.rows.filter((x) => x.source !== "playful").length);
   });
 });
 
