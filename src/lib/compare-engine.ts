@@ -216,7 +216,7 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
       "حجم المحتوى المكتوب عنه (حرف في المقال)",
       a.articleLength === null ? NA : fmtNumber(a.articleLength),
       b.articleLength === null ? NA : fmtNumber(b.articleLength),
-      scorePair(a.articleLength, b.articleLength),
+      null, // Article length measures documentation volume, not the entity's merit.
     ),
   );
 
