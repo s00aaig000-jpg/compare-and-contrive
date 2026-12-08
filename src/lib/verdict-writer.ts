@@ -1,4 +1,4 @@
-import { getProviders } from "./ai-writer";
+import { getProviders, numbersGrounded } from "./ai-writer";
 import { countRoundPoints, type EntityData, type Mode } from "./compare-engine";
 import type { Comparison } from "./compare-types";
 
@@ -17,8 +17,6 @@ function literaryFallback(a: EntityData, b: EntityData, _mode: Mode, comparison:
   }
   const win = comparison.winner === "a" ? a : b;
   const lose = comparison.winner === "a" ? b : a;
-  const winPoints = comparison.winner === "a" ? points.a : points.b;
-  const losePoints = comparison.winner === "a" ? points.b : points.a;
   const decisive = comparison.rows
     .filter((row) => row.aScore !== null && row.bScore !== null)
     .filter((row) => comparison.winner === "a" ? row.aScore! > row.bScore! : row.bScore! > row.aScore!)
@@ -29,7 +27,20 @@ function literaryFallback(a: EntityData, b: EntityData, _mode: Mode, comparison:
     .filter((row) => comparison.winner === "a" ? row.bScore! > row.aScore! : row.aScore! > row.bScore!)
     .slice(0, 2)
     .map((row) => row.criterion);
-  return `في ساحة ${a.label} ضد ${b.label}، بدأت المعركة بالحقائق وانتهت بحسم واضح: ${win.label} ينتزع الراية! ${scoreLine} حُسمت الكفة في ${decisive.join("، ") || "مجموع الجولات"}، بينما قاوم ${lose.label} وسجّل حضوره في ${rivalWins.join(" و") || "جوانب أخرى"}، لكنه لم يجمع ما يكفي لقلب النتيجة. ${facts ? `وتبقى في سجل الوقائع: ${facts}.` : ""} هذا نصر داخل معايير هذه المواجهة، لا حكم مطلق على قيمة الطرفين.`;
+  const scenes = [
+    `في الحكاية المتخيلة، تحولت ساحة ${a.label} و${b.label} إلى ميدان حصين`,
+    `في ملحمة هذه الجولة، ارتفعت رايتا ${a.label} و${b.label} فوق ساحة المواجهة`,
+    `بدأت الحكاية على أرض ${a.label} و${b.label}، حيث اصطدمت الخطط قبل الرايات`,
+    `في فصل المواجهة الأخير، ضاق الميدان بين ${a.label} و${b.label}`
+  ];
+  const endings = [
+    `ثم اندفع ${win.label} في اللحظة الحاسمة، وانتزع الراية أمام ${lose.label}.`,
+    `لكن ${win.label} جمع زمام الجولات الأخيرة، فارتفعت رايته وبقي ${lose.label} خصماً لا يُستهان به.`,
+    `وعندما خفت الغبار، كان ${win.label} آخر من بقي واقفاً في سجل النقاط، بينما حفظ ${lose.label} شرف المقاومة.`,
+    `ومع الضربة الأخيرة في جولات التقييم، حسم ${win.label} المشهد، وانحنى الميدان لنتيجة النقاط لا للضجيج.`
+  ];
+  const seed = (a.id.charCodeAt(0) + b.id.charCodeAt(0) + points.rounds) % scenes.length;
+  return `${facts ? `بدأ السجل بحقيقة واضحة: ${facts}. ` : ""}${scenes[seed]}. ${scoreLine} تقدّم ${win.label} في ${decisive.join("، ") || "المعايير الحاسمة"}، بينما قاوم ${lose.label} في ${rivalWins.join(" و") || "بقية الجولات"}. ${endings[seed]} هذا نصر في هذه المواجهة وحدها، لا حكم مطلق على قيمة الطرفين.`;
 }
 
 export async function writeLiteraryVerdict(
@@ -87,7 +98,7 @@ ${JSON.stringify(evidence)}
       if (!response.ok) continue;
       const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
       const text = payload.choices?.[0]?.message?.content?.trim().replace(/^[\"'«]|[\"'»]$/g, "") ?? "";
-      if (text.length >= 120 && text.length <= 1100 && text.includes(a.label) && text.includes(b.label)) return text;
+      if (text.length >= 120 && text.length <= 1100 && text.includes(a.label) && text.includes(b.label) && numbersGrounded(text, JSON.stringify(evidence))) return text;
     } catch {
       // The deterministic epic fallback is used when the provider is unavailable.
     }

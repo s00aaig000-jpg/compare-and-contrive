@@ -1,6 +1,6 @@
 // Optional AI "analyst": takes the real facts fetched from Wikidata/Wikipedia and asks a FREE-tier model
 // to THINK about the pair (what actually matters when choosing between them), then write lively Arabic
-// "insight" boxes with scores and a one-line reason each. The boxes are labelled as AI estimates in the UI
+// analytical rounds with estimated scores and short reasons. The boxes are labelled as AI estimates in the UI
 // and are kept apart from the documented fact rows. Numbers that are not in the supplied facts are rejected.
 // It never uses the Lovable AI gateway (no Lovable credits) and any failure returns null, so the caller falls
 // back to the plain fact engine. Keys are read from server secrets; without a key this does nothing.
@@ -79,7 +79,7 @@ export function numbersGrounded(text: string, corpus: string): boolean {
   return nums.every((n) => haystack.includes(n));
 }
 
-export type ValidateOptions = { corpus?: string; existing?: Set<string>; factCriteria?: string[] };
+export type ValidateOptions = { corpus?: string; existing?: Set<string> };
 
 export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | null {
   if (!raw || typeof raw !== "object") return null;
@@ -93,7 +93,7 @@ export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | nul
 
   const rows: Row[] = [];
   const seen = new Set<string>(opts.existing ?? []);
-  for (const r of (Array.isArray(o.rows) ? o.rows : []).slice(0, 14)) {
+  for (const r of (Array.isArray(o.rows) ? o.rows : []).slice(0, 20)) {
     if (!r || typeof r !== "object") continue;
     const x = r as Record<string, unknown>;
     const criterion = str(x.criterion, 70);
@@ -124,18 +124,18 @@ export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | nul
 
   const intro = str(o.intro, 400);
   if (intro.length < 10 || BANNED.test(intro)) return null;
-  return { a: side(o.a), b: side(o.b), intro, rows: rows.slice(0, 14) };
+  return { a: side(o.a), b: side(o.b), intro, rows: rows.slice(0, 20) };
 
 }
 
-function buildMessages(a: EntityData, b: EntityData, mode: Mode, nowYear: number, nonce = "") {
+function buildMessages(a: EntityData, _mode: Mode, nowYear: number, nonce = "") {
   const facts = factRows(a, b, nowYear).map((r) => ({ criterion: r.criterion, a: r.aValue, b: r.bValue }));
   const data = {
     a: { name: a.label, description: a.description || a.descriptionEn, about: a.extract.slice(0, 600) },
     b: { name: b.label, description: b.description || b.descriptionEn, about: b.extract.slice(0, 600) },
     facts,
   };
-  const style = "المطلوب بطاقة من 10 إلى 14 جولة حسم بمعايير مختلفة ومخصصة لطبيعة العنصرين؛ لا نكات ولا مقاييس عبثية ولا أحكاماً عامة."; 
+  const style = "المطلوب بطاقة من 10 إلى 20 جولة حسم بمعايير مختلفة ومخصصة لطبيعة العنصرين؛ لا نكات ولا مقاييس عبثية ولا أحكاماً عامة."; 
   const system = "أنت محلل عربي دقيق. ابدأ من الحقائق المقدمة، ثم ابنِ تقديرات مقارنة معلنة بوضوح. لا تختلق حقائق أو أرقاماً أو جوائز أو إنجازات أو ممتلكات. لا تعتبر كبر الحجم أو الوزن أو السكان أفضلية تلقائية، ولا تمنح نقطة إذا لم يوجد أساس معقول."; 
   const user = [
     "ابنِ بطاقة حسم بين العنصرين التاليين.",
@@ -143,12 +143,12 @@ function buildMessages(a: EntityData, b: EntityData, mode: Mode, nowYear: number
     "معرّف تنويع الصياغة: " + (nonce || "جولة جديدة"),
     "الحقائق المتاحة من ويكيبيديا وويكي داتا:",
     JSON.stringify(data),
-    "أنشئ من 10 إلى 14 معياراً مستقلاً ومناسباً لهذه المقارنة، بلا تكرار أو معايير هزلية.",
+    "أنشئ من 10 إلى 20 معياراً مستقلاً ومناسباً لهذه المقارنة، بلا تكرار أو معايير هزلية.",
     "أعطِ كل طرف قيمة قصيرة ودرجة تقديرية من 0 إلى 10 لكل معيار. الدرجة تقدير تحليلي وليست حقيقة موثقة.",
     "اشرح سبب الدرجة وحدودها في note، واعترف بالتعادل عندما لا توجد أفضلية واضحة.",
     "لا تضف أرقاماً أو تواريخ أو جوائز غير موجودة في الحقائق. لا تعتبر غياب المعلومة ضعفاً.",
     "أرجع JSON فقط بالشكل: {a:{emoji,tagline},b:{emoji,tagline},intro,rows:[{criterion,aValue,bValue,aScore,bScore,note}]}.",
-    "يجب أن تضم rows من 10 إلى 14 معياراً صالحاً؛ إن تعذّر ذلك فلا تخترع معايير شكلية.",
+    "يجب أن تضم rows من 10 إلى 20 معياراً صالحاً؛ إن تعذّر ذلك فلا تخترع معايير شكلية.",
     "لا تستخدم الفكاهة أو النكات أو المقاييس العبثية داخل معايير التقييم. اكتب بالعربية الواضحة دون روابط أو markdown."
   ].join("\n\n");
   return {
@@ -197,8 +197,6 @@ async function callProvider(p: Provider, messages: unknown[]): Promise<string | 
   return j.choices?.[0]?.message?.content ?? null;
 }
 
-const total = (rows: Row[], k: "aScore" | "bScore") => rows.reduce((s, r) => s + (r[k] ?? 0), 0);
-
 /**
  * Adds the AI insight boxes to the engine's comparison and recomputes the winner from ALL scored boxes.
  * Documented fact rows keep their values and appear first; AI rows are clearly labelled analytical estimates.
@@ -241,7 +239,7 @@ export async function writeWithAi(
     try {
       const text = await callProvider(p, messages);
       if (!text) continue;
-      const parsed = validate(parseAiText(text), { corpus, existing, factCriteria: base.rows.filter((row) => row.source !== "playful").map((row) => row.criterion) });
+      const parsed = validate(parseAiText(text), { corpus, existing });
       if (!parsed) continue;
       return mergeInsights(base, parsed, mode);
     } catch {

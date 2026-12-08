@@ -60,7 +60,7 @@ describe("buildComparison", () => {
   it("builds a logical comparison from facts only", () => {
     const r = buildComparison(cat, dog, "logical", 2026);
     expect(r.rows.length).toBeGreaterThanOrEqual(5);
-    expect(r.winner).toBe("a");
+    expect(r.winner).toBe("tie"); // descriptive facts are not judgement points.
     expect(r.a.emoji).toBe("🐱");
     expect(r.b.emoji).toBe("🐶");
     const articleLength = r.rows.find((x) => x.criterion.includes("حجم المحتوى"));
@@ -69,7 +69,7 @@ describe("buildComparison", () => {
     expect(weight?.aValue).toContain("كيلوغرام");
     expect(weight?.aScore).toBeNull(); // Weight is descriptive, not universally better when larger.
     expect(r.rows.some((x) => x.criterion === "الجوائز والتكريمات")).toBe(true);
-    expect(r.rows.every((x) => x.aScore === null || (x.aScore >= 0 && x.aScore <= 10))).toBe(true);
+    expect(r.rows.every((x) => x.aScore === null && x.bScore === null)).toBe(true); // factual rows are not scored.
     expect(r.sources.some((s) => s.url.includes("wikidata.org"))).toBe(true);
   });
 

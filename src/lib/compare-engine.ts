@@ -212,14 +212,14 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
 
   rows.push(scoredRow("النوع", typeText(a), typeText(b), null));
   rows.push(
-    scoredRow("الانتشار العالمي (عدد لغات ويكيبيديا)", String(a.langCount), String(b.langCount), scorePair(a.langCount, b.langCount)),
+    scoredRow("الانتشار العالمي (عدد لغات ويكيبيديا)", String(a.langCount), String(b.langCount), null),
   );
   rows.push(
     scoredRow(
       "الاهتمام الحالي (مشاهدات ويكيبيديا آخر 30 يوماً)",
       a.views30d === null ? NA : fmtNumber(a.views30d),
       b.views30d === null ? NA : fmtNumber(b.views30d),
-      scorePair(a.views30d, b.views30d),
+      null,
     ),
   );
   rows.push(

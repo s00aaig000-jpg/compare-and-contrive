@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Award, Copy, Dices, ExternalLink, FileText, Gauge, Globe2, Loader2, Ruler, Scale, Settings2, Sparkles } from "lucide-react";
+import { ArrowLeft, Award, Copy, Dices, ExternalLink, FileText, Gauge, Globe2, Loader2, Ruler, Scale } from "lucide-react";
 import { compareItems } from "@/lib/compare.functions";
 import type { Comparison } from "@/lib/compare-types";
 
@@ -167,7 +167,7 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
     rows.forEach((row) => used.add(row.criterion));
     return { ...group, rows };
   }).filter((group) => group.rows.length > 0);
-  const scoredRows = r.rows.filter((row) => row.aScore !== null && row.bScore !== null).slice(0, 20);
+  const scoredRows = r.rows.filter((row) => row.source === "ai" && row.aScore !== null && row.bScore !== null).slice(0, 20);
   const points = scoredRows.reduce((sum, row) => {
     if (row.aScore! > row.bScore!) sum.a += 1;
     else if (row.bScore! > row.aScore!) sum.b += 1;
@@ -236,7 +236,7 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
         <section className="result-group glass overflow-hidden rounded-[1.7rem]">
           <div className="border-b border-white/60 bg-white/35 px-4 py-3">
             <h3 className="flex items-center gap-2 font-extrabold"><Gauge className="size-5 text-primary" />جولات الحسم التحليلية</h3>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">10–14 معياراً خاصاً بهذه المواجهة. كل جولة تمنح نقطة للفائز، والتعادل يمنح نصف نقطة لكل طرف. الدرجات تقديرية وليست حقائق موثقة.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">10–20 معياراً خاصاً بهذه المواجهة. كل جولة تمنح نقطة للفائز، والتعادل يمنح نصف نقطة لكل طرف. الدرجات تقديرية وليست حقائق موثقة.</p>
           </div>
           <div className="space-y-3 p-3 sm:p-4">
             {analysisRows.map((row) => <ComparisonMetric key={row.criterion} row={row} aName={r.a.name} bName={r.b.name} />)}
@@ -247,8 +247,8 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
       <section className="glass rounded-[1.8rem] p-5">
         <div className="mb-4 text-center">
           <p className="text-xs font-bold tracking-wide text-primary">لوحة النقاط</p>
-          <h3 className="mt-1 text-xl font-extrabold">{r.winner === "tie" ? "تعادل في النتيجة" : "الفائز: " + winnerName}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{scoredRows.length} جولة قابلة للتقييم · نقطة لكل جولة</p>
+          <h3 className="mt-1 text-xl font-extrabold">{scoredRows.length === 0 ? "لا توجد جولات حسم كافية" : r.winner === "tie" ? "تعادل في النتيجة" : "الفائز: " + winnerName}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">{scoredRows.length} جولة قابلة للتقييم · نقطة لكل جولة فائزة</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-violet-500/10 p-4 text-center">
@@ -262,7 +262,7 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
             <p className="text-xs text-muted-foreground">نقطة</p>
           </div>
         </div>
-        {scoredRows.length < 10 && <p className="mt-3 rounded-xl bg-muted/50 p-3 text-center text-xs leading-relaxed text-muted-foreground">لم تتوفر أدلة كافية لبناء 10 جولات عادلة في هذه المرة؛ لن نخترع نقاطاً لإكمال العدد.</p>}
+        {scoredRows.length < 10 && <p className="mt-3 rounded-xl bg-muted/50 p-3 text-center text-xs leading-relaxed text-muted-foreground">لم تتوفر خدمة تحليل أو أدلة كافية لبناء 10 جولات عادلة هذه المرة؛ لذلك لا نعلن فائزاً ولا نخترع نقاطاً.</p>}
       </section>
 
       <section className="glass rounded-[1.8rem] p-5">
