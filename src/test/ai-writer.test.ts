@@ -90,6 +90,19 @@ describe("validate", () => {
     expect(validate(good({ rows: [...bad, ...rows()] }), { corpus: "{}" })?.rows.length).toBe(5);
     expect(validate(good({ rows: rows() }), { existing: new Set(["معيار ذكي 1", "معيار ذكي 2"]) })).toBeNull();
   });
+  it("accepts witty notes only for known factual criteria and rejects invented numbers", () => {
+    const criterion = "الانتشار العالمي (عدد لغات ويكيبيديا)";
+    const parsed = validate(good({
+      factNotes: [
+        { criterion, note: "هنا دخل الطرفان سباق الانتشار، وأحدهما يلوّح بخريطة أكبر." },
+        { criterion: "جائزة غير موجودة", note: "فاز بجائزة خيالية." },
+        { criterion, note: "حصد 99 مشاهدة إضافية." },
+      ],
+    }), { factCriteria: [criterion], corpus: JSON.stringify({ views: "200" }) });
+    expect(parsed?.factNotes).toHaveLength(1);
+    expect(parsed?.factNotes[0]?.criterion).toBe(criterion);
+  });
+
   it("rejects a table where every box is a draw, garbage, or a missing intro", () => {
     expect(validate(good({ rows: [1, 2, 3, 4].map((i) => insight(i, 6, 6)) }))).toBeNull();
     expect(validate(parseAiText("not json"))).toBeNull();
@@ -114,8 +127,8 @@ describe("mergeInsights", () => {
   it("replaces the fixed joke rows in absurd mode but keeps real fact rows", () => {
     const base = buildComparison(a, b, "absurd", 2026);
     const r = mergeInsights(base, validate(good())!, "absurd");
-    expect(r.rows.some((x) => x.criterion === "مستوى الدراما")).toBe(false);
-    expect(r.rows.filter((x) => x.source === "fact").length).toBe(3);
+    expect(r.rows.some((x) => x.source === "playful")).toBe(false);
+    expect(r.rows.filter((x) => x.source === "fact").length).toBe(base.rows.filter((x) => x.source !== "playful").length);
   });
 });
 

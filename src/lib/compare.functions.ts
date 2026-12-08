@@ -10,6 +10,7 @@ const Input = z.object({
   a: z.string().trim().min(1).max(120),
   b: z.string().trim().min(1).max(120),
   mode: z.enum(["logical", "absurd"]),
+  nonce: z.string().trim().max(80).optional(),
 });
 
 // Facts come from Wikidata and Wikipedia (free). src/lib/compare-engine.ts always builds a complete
@@ -24,10 +25,12 @@ export const compareItems = createServerFn({ method: "POST" })
       if (!a && !b) return { result: null, error: "لم نجد معلومات عن أي من العنصرين، جرّب كتابة الاسم بشكل مختلف." };
       if (!a) return { result: null, error: `لم نجد معلومات عن «${data.a}»، جرّب كتابة الاسم بشكل مختلف.` };
       if (!b) return { result: null, error: `لم نجد معلومات عن «${data.b}»، جرّب كتابة الاسم بشكل مختلف.` };
-      const base = buildComparison(a, b, data.mode);
-      const written = await writeWithAi(a, b, data.mode, base);
+      const nonce = data.nonce ?? String(Date.now());
+      const nowYear = new Date().getFullYear();
+      const base = buildComparison(a, b, data.mode, nowYear, nonce);
+      const written = await writeWithAi(a, b, data.mode, base, undefined, nowYear, nonce);
       const result = written ?? base;
-      result.verdict = await writeLiteraryVerdict(a, b, data.mode, result);
+      result.verdict = await writeLiteraryVerdict(a, b, data.mode, result, nonce);
       return { result, error: null };
     } catch (e) {
       console.error("compare failed", e);
