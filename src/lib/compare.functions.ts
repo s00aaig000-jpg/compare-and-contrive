@@ -4,6 +4,7 @@ import type { Comparison } from "./compare-types";
 import { buildComparison } from "./compare-engine";
 import { fetchEntity } from "./wiki-source";
 import { writeWithAi } from "./ai-writer";
+import { writeLiteraryVerdict } from "./verdict-writer";
 
 const Input = z.object({
   a: z.string().trim().min(1).max(120),
@@ -25,7 +26,9 @@ export const compareItems = createServerFn({ method: "POST" })
       if (!b) return { result: null, error: `لم نجد معلومات عن «${data.b}»، جرّب كتابة الاسم بشكل مختلف.` };
       const base = buildComparison(a, b, data.mode);
       const written = await writeWithAi(a, b, data.mode, base);
-      return { result: written ?? base, error: null };
+      const result = written ?? base;
+      result.verdict = await writeLiteraryVerdict(a, b, data.mode, result);
+      return { result, error: null };
     } catch (e) {
       console.error("compare failed", e);
       return { result: null, error: "تعذّر جلب المعلومات من الإنترنت، حاول مرة أخرى." };
