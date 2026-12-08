@@ -302,40 +302,7 @@ export function buildComparison(a: EntityData, b: EntityData, _mode: Mode, nowYe
   const rows = factRows(a, b, nowYear).map((row) => ({ ...row, source: "fact" as const }));
   const { a: ta, b: tb } = countRoundPoints(rows);
   const winner: "a" | "b" | "tie" = ta === tb ? "tie" : ta > tb ? "a" : "b";
-  const win = winner === "a" ? a : b;
-  const lose = winner === "a" ? b : a;
-  const [wt, lt] = winner === "a" ? [ta, tb] : [tb, ta];
-
-  // Criterion where the winner leads by the widest margin.
-  let best = "";
-  let bestDiff = 0;
-  for (const r of rows) {
-    if (r.aScore === null || r.bScore === null) continue;
-    const d = winner === "a" ? r.aScore - r.bScore : r.bScore - r.aScore;
-    if (d > bestDiff) {
-      bestDiff = d;
-      best = r.criterion;
-    }
-  }
-
-  const seed = hash(`${a.id}|${b.id}`);
-  let verdict: string;
-  if (winner === "tie") {
-    verdict =
-      mode === "absurd"
-        ? `تعادل تاريخي بين «${a.label}» و«${b.label}»! لجنة التحكيم ما زالت تبحث عن قطعة حلوى لفضّ الاشتباك.`
-        : `تعادل بين «${a.label}» و«${b.label}» بمجموع ${ta} نقطة لكل منهما حسب البيانات المتاحة.`;
-  } else if (mode === "absurd") {
-    const t = [
-      `بعد تحليل علمي مشكوك فيه، يحصل «${win.label}» على لقب بطل العالم${best ? ` في «${best}»` : ""}، بينما يكتفي «${lose.label}» بالتصفيق من بعيد.`,
-      `أعلنت لجنة التحكيم، بعد مداولات بين وجبتين، فوز «${win.label}» بـ${wt} نقطة مقابل ${lt} لـ«${lose.label}».`,
-      `«${win.label}» يفوز${best ? ` بفضل «${best}»` : ""}، و«${lose.label}» يعدكم بالثأر يوم الأربعاء.`,
-    ];
-    verdict = t[seed % t.length] ?? t[0] ?? "";
-  } else {
-    verdict = `يتفوق «${win.label}» بمجموع ${wt} نقطة مقابل ${lt} لـ«${lose.label}»${best ? `، وأوضح تفوق له في «${best}»` : ""}. النتيجة مبنية على بيانات ويكي داتا وإحصاءات ويكيبيديا، وقد تختلف حسب المعيار الذي يهمك.`;
-  }
-
+  const verdict = "اكتمل سجل الحقائق. لم تبدأ جولات التحكيم بعد، لذلك لا توجد نقاط أو نتيجة فوز حتى تتوفر معايير مقارنة عادلة.";
   const da = shortDescription(a);
   const db = shortDescription(b);
   const intro = `مواجهة بين «${a.label}»${da ? ` (${da})` : ""} و«${b.label}»${db ? ` (${db})` : ""}. سنبدأ بما تثبته المصادر، ثم نحتكم إلى جولات مقارنة واضحة.`;
