@@ -55,6 +55,12 @@ export const ITEM_PROPS: { id: string; label: string }[] = [
   { id: "P36", label: "العاصمة" },
   { id: "P30", label: "القارة" },
   { id: "P462", label: "اللون" },
+  { id: "P166", label: "الجوائز والتكريمات" },
+  { id: "P1411", label: "الترشيحات" },
+  { id: "P800", label: "الأعمال البارزة" },
+  { id: "P112", label: "المؤسسون" },
+  { id: "P127", label: "المالك" },
+  { id: "P170", label: "المبدع" },
 ];
 
 export const DATE_PROPS = ["P571", "P569", "P577"];
@@ -210,7 +216,7 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
       "حجم المحتوى المكتوب عنه (حرف في المقال)",
       a.articleLength === null ? NA : fmtNumber(a.articleLength),
       b.articleLength === null ? NA : fmtNumber(b.articleLength),
-      scorePair(a.articleLength, b.articleLength),
+      null, // Article length measures documentation volume, not the entity's merit.
     ),
   );
 
@@ -220,18 +226,17 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
   // Pass 1: properties both sides have. Pass 2: properties only one side has.
   for (const pass of [1, 2] as const) {
     for (const p of NUMERIC_PROPS) {
-      if (used.has(p.id) || extra.length >= 4) continue;
+      if (used.has(p.id) || extra.length >= 6) continue;
       const qa = quantityOf(a.claims[p.id]);
       const qb = quantityOf(b.claims[p.id]);
       if (pass === 1 && !(qa && qb)) continue;
       if (pass === 2 && !(qa || qb)) continue;
-      const sameUnit = !!(qa && qb && qa.unit === qb.unit);
       const show = (q: typeof qa) => (q ? `${fmtNumber(q.amount)}${q.unit ? ` ${q.unit}` : ""}` : NA);
       used.add(p.id);
-      extra.push(scoredRow(p.label, show(qa), show(qb), sameUnit && qa && qb ? scorePair(qa.amount, qb.amount) : null));
+      extra.push(scoredRow(p.label, show(qa), show(qb), null));
     }
     for (const p of ITEM_PROPS) {
-      if (used.has(p.id) || extra.length >= 4) continue;
+      if (used.has(p.id) || extra.length >= 6) continue;
       const ta = itemsText(a.claims[p.id]);
       const tb = itemsText(b.claims[p.id]);
       if (pass === 1 && !(ta && tb)) continue;
@@ -239,7 +244,7 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
       used.add(p.id);
       extra.push(scoredRow(p.label, ta ?? NA, tb ?? NA, null));
     }
-    if (!used.has("date") && extra.length < 4) {
+    if (!used.has("date") && extra.length < 6) {
       const da = dateOf(a);
       const db = dateOf(b);
       if ((pass === 1 && da && db) || (pass === 2 && (da || db))) {

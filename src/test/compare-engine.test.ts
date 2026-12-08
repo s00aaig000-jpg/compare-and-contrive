@@ -30,6 +30,7 @@ const cat = base({
   claims: {
     P31: [{ type: "item", id: "Q1", label: "نوع حيواني", labelEn: "species" }],
     P2067: [{ type: "quantity", amount: 4, unit: "كيلوغرام" }],
+    P166: [{ type: "item", id: "Q1", label: "جائزة عالمية", labelEn: "award" }],
   },
 });
 const dog = base({
@@ -62,8 +63,12 @@ describe("buildComparison", () => {
     expect(r.winner).toBe("a");
     expect(r.a.emoji).toBe("🐱");
     expect(r.b.emoji).toBe("🐶");
+    const articleLength = r.rows.find((x) => x.criterion.includes("حجم المحتوى"));
+    expect(articleLength?.aScore).toBeNull(); // More text about an entity does not make it better.
     const weight = r.rows.find((x) => x.criterion === "الكتلة");
     expect(weight?.aValue).toContain("كيلوغرام");
+    expect(weight?.aScore).toBeNull(); // Weight is descriptive, not universally better when larger.
+    expect(r.rows.some((x) => x.criterion === "الجوائز والتكريمات")).toBe(true);
     expect(r.rows.every((x) => x.aScore === null || (x.aScore >= 0 && x.aScore <= 10))).toBe(true);
     expect(r.sources.some((s) => s.url.includes("wikidata.org"))).toBe(true);
   });

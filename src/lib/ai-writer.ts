@@ -188,10 +188,12 @@ export async function writeWithAi(
         a: { name: base.a.name, emoji: parsed.a.emoji ?? base.a.emoji, tagline: parsed.a.tagline || base.a.tagline },
         b: { name: base.b.name, emoji: parsed.b.emoji ?? base.b.emoji, tagline: parsed.b.tagline || base.b.tagline },
         intro: parsed.intro,
-        rows: parsed.rows,
-        verdict: parsed.verdict,
-        winner: computed,
-        funFact: parsed.funFact,
+        // Keep evidence, scores and factual claims from the deterministic engine.
+        // The language model may improve presentation, but must not invent comparison data.
+        rows: base.rows,
+        verdict: base.verdict,
+        winner: base.winner,
+        funFact: base.funFact,
         sources: base.sources,
         writer: "ai",
       };
