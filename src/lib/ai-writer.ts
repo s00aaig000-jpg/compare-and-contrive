@@ -22,7 +22,7 @@ export function getProviders(env: Env = defaultEnv()): Provider[] {
       name: "gemini",
       baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
       apiKey: env.GEMINI_API_KEY,
-      model: env.GEMINI_MODEL || "gemini-2.5-flash-lite",
+      model: env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     });
   if (env.OPENROUTER_API_KEY)
     list.push({ name: "openrouter", baseUrl: "https://openrouter.ai/api/v1", apiKey: env.OPENROUTER_API_KEY, model: env.OPENROUTER_MODEL || "openai/gpt-oss-20b:free" });
@@ -143,12 +143,13 @@ async function callProvider(p: Provider, messages: unknown[]): Promise<string | 
       model: p.model,
       messages,
       temperature: 0.85,
-      max_tokens: 1800,
+      max_tokens: 3000, // thinking models count reasoning tokens against this budget
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(25000),
   });
-  if (res.status === 429 || res.status === 402 || res.status === 403) {
+  // 404 usually means the model name is not available for this key; skip it for a while too.
+  if ([402, 403, 404, 429].includes(res.status)) {
     cooldown.set(p.name, Date.now() + COOLDOWN_MS);
     return null;
   }
