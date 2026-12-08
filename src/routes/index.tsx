@@ -188,7 +188,7 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
     return { ...g, rows };
   }).filter((g) => g.rows.length > 0);
   const copy = () => {
-    const t = `${r.a.name} ضد ${r.b.name}\\n` + r.rows.map((x) => `• ${x.criterion}: ${x.aValue} | ${x.bValue}`).join("\\n") + `\\n🏆 ${winnerName}\\n${r.verdict}`;
+    const t = `${r.a.name} ضد ${r.b.name}\n` + r.rows.map((x) => `• ${x.criterion}: ${x.aValue} | ${x.bValue}`).join("\n") + `\n🏆 ${winnerName}\n${r.verdict}`;
     void navigator.clipboard.writeText(t);
   };
   return (
