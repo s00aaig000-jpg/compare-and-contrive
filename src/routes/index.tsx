@@ -153,8 +153,13 @@ function Bar({ v, tone }: { v: number; tone: "a" | "b" }) {
 
 function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loading: boolean }) {
   const winnerName = r.winner === "a" ? r.a.name : r.winner === "b" ? r.b.name : "تعادل!";
-  const factRows = r.rows.filter((row) => row.source !== "ai");
-  const analysisRows = r.rows.filter((row) => row.source === "ai");
+  // A scored row is a round even when an older/API response omits its optional source tag.
+  // The presence of two finite scores is the canonical signal; descriptive facts have null scores.
+  const isScoredRound = (row: Comparison["rows"][number]) =>
+    typeof row.aScore === "number" && Number.isFinite(row.aScore) &&
+    typeof row.bScore === "number" && Number.isFinite(row.bScore);
+  const factRows = r.rows.filter((row) => !isScoredRound(row));
+  const analysisRows = r.rows.filter(isScoredRound);
   const used = new Set<string>();
   const groups = [
     { title: "الأرقام والانتشار", icon: Globe2, match: /الانتشار|الاهتمام|مشاهدات|لغات ويكيبيديا|عدد السكان/ },
@@ -167,7 +172,7 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
     rows.forEach((row) => used.add(row.criterion));
     return { ...group, rows };
   }).filter((group) => group.rows.length > 0);
-  const scoredRows = r.rows.filter((row) => row.source === "ai" && row.aScore !== null && row.bScore !== null).slice(0, 20);
+  const scoredRows = analysisRows.slice(0, 20);
   const points = scoredRows.reduce((sum, row) => {
     if (row.aScore! > row.bScore!) sum.a += 1;
     else if (row.bScore! > row.aScore!) sum.b += 1;
