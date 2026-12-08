@@ -9,7 +9,7 @@ export type Row = {
   aScore: number | null;
   bScore: number | null;
   // "ai" = analytic judgment written by an AI model (an estimate, not a documented figure).
-  source?: "fact" | "ai";
+  source?: "fact" | "ai" | "playful";
   // One short line explaining why the scores differ (AI rows only).
   note?: string;
 };
