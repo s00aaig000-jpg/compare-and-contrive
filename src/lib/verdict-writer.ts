@@ -53,11 +53,12 @@ export async function writeLiteraryVerdict(
   comparison: Comparison,
   nonce = "",
 ): Promise<string> {
+  const points = countRoundPoints(comparison.rows);
+  if (points.rounds === 0) return literaryFallback(a, b, mode, comparison, nonce);
+
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
   const providers = getProviders(env);
   if (!providers.length) return literaryFallback(a, b, mode, comparison, nonce);
-
-  const points = countRoundPoints(comparison.rows);
   const evidence = {
     sides: [{ name: a.label, description: a.description || a.descriptionEn }, { name: b.label, description: b.description || b.descriptionEn }],
     verifiedFacts: comparison.rows

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
       { title: "قارِن — مقارنة أي شيء بأي شيء" },
       { name: "description", content: "قارن أي شيئين: ابدأ بالحقائق، ثم نقاط الحسم، ثم ملحمة الفائز." },
       { property: "og:title", content: "قارِن — مقارنة أي شيء بأي شيء" },
-      { property: "og:description", content: "حقائق ومقارنات مرحة ومخصصة بين أي شيئين، مع مصادر واضحة." },
+      { property: "og:description", content: "حقائق موثقة وجولات تحليلية وملحمة حسم بين أي شيئين." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,11 +24,11 @@ const IDEAS: [string, string][] = [
   ["القهوة", "الشاي"],
   ["القطط", "الكلاب"],
   ["آيفون", "سامسونج"],
-  ["البطريق", "الثلاجة"],
+  ["الصين", "الهند"],
   ["ميسي", "رونالدو"],
   ["الكبسة", "البيتزا"],
-  ["يوم الاثنين", "الثقب الأسود"],
-  ["الصحراء", "القمر"],
+  ["تسلا", "بي واي دي"],
+  ["الأسد", "النمر"],
 ];
 
 function Index() {
