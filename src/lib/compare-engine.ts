@@ -55,6 +55,12 @@ export const ITEM_PROPS: { id: string; label: string }[] = [
   { id: "P36", label: "العاصمة" },
   { id: "P30", label: "القارة" },
   { id: "P462", label: "اللون" },
+  { id: "P166", label: "الجوائز والتكريمات" },
+  { id: "P1411", label: "الترشيحات" },
+  { id: "P800", label: "الأعمال البارزة" },
+  { id: "P112", label: "المؤسسون" },
+  { id: "P127", label: "المالك" },
+  { id: "P170", label: "المبدع" },
 ];
 
 export const DATE_PROPS = ["P571", "P569", "P577"];
@@ -220,7 +226,7 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
   // Pass 1: properties both sides have. Pass 2: properties only one side has.
   for (const pass of [1, 2] as const) {
     for (const p of NUMERIC_PROPS) {
-      if (used.has(p.id) || extra.length >= 4) continue;
+      if (used.has(p.id) || extra.length >= 6) continue;
       const qa = quantityOf(a.claims[p.id]);
       const qb = quantityOf(b.claims[p.id]);
       if (pass === 1 && !(qa && qb)) continue;
@@ -228,7 +234,7 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
       const sameUnit = !!(qa && qb && qa.unit === qb.unit);
       const show = (q: typeof qa) => (q ? `${fmtNumber(q.amount)}${q.unit ? ` ${q.unit}` : ""}` : NA);
       used.add(p.id);
-      extra.push(scoredRow(p.label, show(qa), show(qb), sameUnit && qa && qb ? scorePair(qa.amount, qb.amount) : null));
+      extra.push(scoredRow(p.label, show(qa), show(qb), null));
     }
     for (const p of ITEM_PROPS) {
       if (used.has(p.id) || extra.length >= 4) continue;
