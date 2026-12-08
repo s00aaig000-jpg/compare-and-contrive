@@ -179,11 +179,11 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
     ...groups.map((g) => {
       const rows = factRows.filter((row) => !used.has(row.criterion) && g.match.test(row.criterion));
       rows.forEach((row) => used.add(row.criterion));
-      return { ...g, rows, ai: false };
+      return { ...g, rows, ai: false, playful: false };
     }),
   ].filter((g) => g.rows.length > 0);
   const copy = () => {
-    const t = `${r.a.name} ضد ${r.b.name}\n` + r.rows.map((x) => `• ${x.criterion}: ${x.aValue} | ${x.bValue}`).join("\n") + `\n🏆 ${winnerName}\n${r.verdict}`;
+    const t = `${r.a.name} ضد ${r.b.name}\n` + r.rows.map((x) => `• ${x.criterion}: ${x.aValue} | ${x.bValue}${x.note ? `\n  ↳ ${x.note}` : ""}`).join("\n") + `\n🏆 ${winnerName}\n${r.verdict}`;
     void navigator.clipboard.writeText(t);
   };
   return (
