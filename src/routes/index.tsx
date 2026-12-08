@@ -173,8 +173,6 @@ function Bar({ v, tone }: { v: number; tone: "a" | "b" }) {
 }
 
 function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => void; mode: Mode; setMode: (m: Mode) => void; loading: boolean }) {
-  const totalA = r.rows.reduce((s, x) => s + (x.aScore ?? 0), 0);
-  const totalB = r.rows.reduce((s, x) => s + (x.bScore ?? 0), 0);
   const winnerName = r.winner === "a" ? r.a.name : r.winner === "b" ? r.b.name : "تعادل!";
   const groups = [
     { title: "الحجم والأبعاد", icon: Ruler, match: /المساحة|الكتلة|الارتفاع|الطول|العرض|الحجم|عدد السكان/ },
@@ -201,9 +199,9 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
       </div>
       <section className="glass rounded-[2rem] p-4 sm:p-5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-          <SideCard s={r.a} total={totalA} tone="a" />
+          <SideCard s={r.a} tone="a" />
           <div className="vs-orb !size-12 text-base">VS</div>
-          <SideCard s={r.b} total={totalB} tone="b" />
+          <SideCard s={r.b} tone="b" />
         </div>
         <p className="mt-4 text-center text-sm leading-relaxed text-muted-foreground">{r.intro}</p>
       </section>
@@ -263,6 +261,16 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
           {mode === "logical" ? "نسخة غير منطقية" : "نسخة منطقية"}
         </button>
       </div>
+    </div>
+  );
+}
+
+function SideCard({ s, tone }: { s: Comparison["a"]; tone: "a" | "b" }) {
+  return (
+    <div className="glass-soft min-w-0 rounded-2xl p-3 text-center">
+      <div className={`mx-auto flex size-11 items-center justify-center rounded-2xl text-2xl shadow-sm ${tone === "a" ? "bg-violet-100/80" : "bg-cyan-100/80"}`}>{s.emoji}</div>
+      <div className="mt-2 break-words text-sm font-extrabold leading-snug">{s.name}</div>
+      <div className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">{s.tagline}</div>
     </div>
   );
 }
