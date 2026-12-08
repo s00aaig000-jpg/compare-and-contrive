@@ -5,7 +5,7 @@
 // It never uses the Lovable AI gateway (no Lovable credits) and any failure returns null, so the caller falls
 // back to the plain fact engine. Keys are read from server secrets; without a key this does nothing.
 import type { Comparison, Row } from "./compare-types";
-import { ABSURD_CRITERIA, factRows, type EntityData, type Mode } from "./compare-engine";
+import { countRoundPoints, factRows, type EntityData, type Mode } from "./compare-engine";
 
 type Env = Record<string, string | undefined>;
 type Provider = { name: string; baseUrl: string; apiKey: string; model: string };
@@ -54,7 +54,6 @@ type Parsed = {
   b: { emoji: string | null; tagline: string };
   intro: string;
   rows: Row[];
-  factNotes: { criterion: string; note: string }[];
 };
 
 export function parseAiText(text: string): unknown {
@@ -94,7 +93,7 @@ export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | nul
 
   const rows: Row[] = [];
   const seen = new Set<string>(opts.existing ?? []);
-  for (const r of (Array.isArray(o.rows) ? o.rows : []).slice(0, 10)) {
+  for (const r of (Array.isArray(o.rows) ? o.rows : []).slice(0, 14)) {
     if (!r || typeof r !== "object") continue;
     const x = r as Record<string, unknown>;
     const criterion = str(x.criterion, 70);
@@ -119,25 +118,14 @@ export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | nul
       ...(note ? { note } : {}),
     });
   }
-  if (rows.length < 4) return null;
+  if (rows.length < 10) return null;
   // A table where every box is a draw is useless: ask for another provider/try.
   if (rows.every((r) => r.aScore === r.bScore)) return null;
 
   const intro = str(o.intro, 400);
   if (intro.length < 10 || BANNED.test(intro)) return null;
-  const factCriteria = new Set(opts.factCriteria ?? []);
-  const factNotes = (Array.isArray(o.factNotes) ? o.factNotes : [])
-    .slice(0, 16)
-    .flatMap((item) => {
-      if (!item || typeof item !== "object") return [];
-      const x = item as Record<string, unknown>;
-      const criterion = str(x.criterion, 90);
-      const note = str(x.note, 180);
-      if (!factCriteria.has(criterion) || note.length < 12 || BANNED.test(note)) return [];
-      if (opts.corpus !== undefined && !numbersGrounded(note, opts.corpus)) return [];
-      return [{ criterion, note }];
-    });
-  return { a: side(o.a), b: side(o.b), intro, rows: rows.slice(0, 8), factNotes };
+  return { a: side(o.a), b: side(o.b), intro, rows: rows.slice(0, 14) };
+
 }
 
 function buildMessages(a: EntityData, b: EntityData, mode: Mode, nowYear: number, nonce = "") {
@@ -147,37 +135,22 @@ function buildMessages(a: EntityData, b: EntityData, mode: Mode, nowYear: number
     b: { name: b.label, description: b.description || b.descriptionEn, about: b.extract.slice(0, 600) },
     facts,
   };
-  const style =
-    mode === "logical"
-      ? `المطلوب: تحليل منطقي ذكي ومفيد. اختر معايير يهتم بها شخص حقيقي يوازن بين هذين العنصرين فعلاً (مثلاً لسيارتين: "التكلفة على المدى الطويل" و"الراحة في الرحلات الطويلة"؛ لمشروبين: "الطقس المناسب" و"أثر الكافيين"؛ للاعبين: "الحسم في اللحظات الكبرى")، لا معايير عامة مثل "الجودة" أو "الشهرة".`
-      : `المطلوب: مقارنة ساخرة ومضحكة وعبثية بعبقرية. اخترع معايير طريفة مفصّلة على هذين العنصرين تحديداً، وتخيّل مواقف وسيناريوهات مضحكة (مثل: "من يتعامل مع طابور لا ينتهي؟" أو "من يحافظ على هدوئه وسط فوضى مفاجئة؟")، واجعل القيم نكات قصيرة ذكية، مع الاستفادة من حقائق حقيقية من المعطيات حيث تعطي الطرفة قوة.`;
-  const system =
-    "أنت كاتب ومحلل عربي كوميدي ذكي. لا توجد عندك نبرة جادة جافة: حتى الحقيقة الموثقة ترويها بخفة دم وتشبيه مناسب للعنصرين، من دون تغيير معناها. ابتكر في كل مرة زوايا وصياغات جديدة ولا تستخدم نكاتاً محفوظة أو افتتاحيات عامة. افصل الحقائق عن التقييمات وعن المقاييس الخيالية بوضوح. لا تختلق أرقاماً أو تواريخ أو جوائز أو ممتلكات أو أسماء غير موجودة في البيانات. أخرج JSON فقط.";
-  const user = `قارن بين العنصرين التاليين.
-
-${style}
-
-رقم تنويع هذه الجولة: ${nonce || "جولة جديدة"}. تجنب الصياغة النمطية وغيّر زاوية السرد والتشبيهات كل مرة.
-
-المعطيات (حقائق موثّقة من ويكيبيديا وويكي داتا):
-${JSON.stringify(data)}
-
-فكّر خطوة بخطوة قبل الكتابة:
-1) ما فئة هذه المقارنة؟ وما الذي يهم فعلاً من يختار بينهما؟ وما أذكى زاوية وأطرفها؟
-2) اختر 5 إلى 7 معايير مختلفة تماماً عن بعضها ومتنوعة (لا تكرر الفكرة نفسها بصيغ مختلفة).
-3) لكل معيار قيّم كل طرف بدرجة من 0 إلى 10 بصدق، واجعل الفروق مفسَّرة وممتعة.
-4) أضف factNotes: تعليقاً خفيفاً ومخصصاً لكل حقيقة من قائمة الحقائق، مستخدماً اسم المعيار حرفياً. اجعل التعليق نكتة على المعلومة المعروضة فقط، ولا تضف حقيقة أو سبباً أو أثراً جديداً.
-
-أرجع JSON بهذا الشكل بالضبط:
-{"analysis":"ملاحظاتك التحليلية (لن تُعرض)","a":{"emoji":"🐱","tagline":"وصف قصير طريف"},"b":{"emoji":"🐶","tagline":"..."},"intro":"افتتاحية خاصة بالعنصرين","factNotes":[{"criterion":"اسم معيار موجود حرفياً في البيانات","note":"تعليق طريف لا يغيّر الحقيقة"}],"rows":[{"criterion":"معيار ذكي خاص بهذه المواجهة","aValue":"حكم قصير فيه شخصية","bValue":"...","aScore":7,"bScore":5,"note":"تعليق يفسر الفارق"}]}
-
-القواعد:
-- قيمة كل طرف من 4 إلى 14 كلمة، فيها شخصية وطرافة مرتبطة بطبيعة العنصر، وليست وصفاً جافاً.
-- علّق على الحقائق نفسها بخفة دم في factNotes، لكن لا تسخر من الضحايا أو المآسي أو الفئات الحساسة.
-- لكل طرف نقطة قوة واحدة على الأقل، ولا يفوز أحدهما في كل المعايير. الدرجات المتساوية في أكثر من معيارين ممنوعة.
-- لا تذكر رقماً من خانتين فأكثر إلا إذا كان موجوداً في المعطيات. استخدم أوصافاً مثل "أكثر" و"أقل" و"أسرع" بدل الأرقام المخترعة.
-- ممنوع عبارات مثل "يشير البحث" و"تشير المصادر" و"بحسب المعلومات". اكتب كأنك إنسان خبير يعرف الموضوع.
-- لا روابط ولا markdown. كل النصوص بالعربية.`;
+  const style = "المطلوب بطاقة من 10 إلى 14 جولة حسم بمعايير مختلفة ومخصصة لطبيعة العنصرين؛ لا نكات ولا مقاييس عبثية ولا أحكاماً عامة."; 
+  const system = "أنت محلل عربي دقيق. ابدأ من الحقائق المقدمة، ثم ابنِ تقديرات مقارنة معلنة بوضوح. لا تختلق حقائق أو أرقاماً أو جوائز أو إنجازات أو ممتلكات. لا تعتبر كبر الحجم أو الوزن أو السكان أفضلية تلقائية، ولا تمنح نقطة إذا لم يوجد أساس معقول."; 
+  const user = [
+    "ابنِ بطاقة حسم بين العنصرين التاليين.",
+    style,
+    "معرّف تنويع الصياغة: " + (nonce || "جولة جديدة"),
+    "الحقائق المتاحة من ويكيبيديا وويكي داتا:",
+    JSON.stringify(data),
+    "أنشئ من 10 إلى 14 معياراً مستقلاً ومناسباً لهذه المقارنة، بلا تكرار أو معايير هزلية.",
+    "أعطِ كل طرف قيمة قصيرة ودرجة تقديرية من 0 إلى 10 لكل معيار. الدرجة تقدير تحليلي وليست حقيقة موثقة.",
+    "اشرح سبب الدرجة وحدودها في note، واعترف بالتعادل عندما لا توجد أفضلية واضحة.",
+    "لا تضف أرقاماً أو تواريخ أو جوائز غير موجودة في الحقائق. لا تعتبر غياب المعلومة ضعفاً.",
+    "أرجع JSON فقط بالشكل: {a:{emoji,tagline},b:{emoji,tagline},intro,rows:[{criterion,aValue,bValue,aScore,bScore,note}]}.",
+    "يجب أن تضم rows من 10 إلى 14 معياراً صالحاً؛ إن تعذّر ذلك فلا تخترع معايير شكلية.",
+    "لا تستخدم الفكاهة أو النكات أو المقاييس العبثية داخل معايير التقييم. اكتب بالعربية الواضحة دون روابط أو markdown."
+  ].join("\n\n");
   return {
     messages: [
       { role: "system", content: system },
@@ -228,25 +201,21 @@ const total = (rows: Row[], k: "aScore" | "bScore") => rows.reduce((s, r) => s +
 
 /**
  * Adds the AI insight boxes to the engine's comparison and recomputes the winner from ALL scored boxes.
- * Documented fact rows keep their values and receive pair-specific humorous notes; in hybrid mode the built-in
- * playful rows are replaced by AI-generated pair-specific criteria.
+ * Documented fact rows keep their values and appear first; AI rows are clearly labelled analytical estimates.
  */
-export function mergeInsights(base: Comparison, parsed: Parsed, mode: Mode): Comparison {
-  const notes = new Map(parsed.factNotes.map((item) => [item.criterion, item.note]));
-  const baseRows = (mode === "absurd" ? base.rows.filter((r) => r.source !== "playful" && !ABSURD_CRITERIA.has(r.criterion)) : base.rows)
-    .map((r) => ({ ...r, source: "fact" as const, note: notes.get(r.criterion) ?? r.note }));
-  const rows = [...parsed.rows, ...baseRows];
-  const ta = total(rows, "aScore");
-  const tb = total(rows, "bScore");
-  const winner: "a" | "b" | "tie" = ta === tb ? "tie" : ta > tb ? "a" : "b";
+export function mergeInsights(base: Comparison, parsed: Parsed, _mode: Mode): Comparison {
+  const factualRows = base.rows.map((row) => ({ ...row, source: "fact" as const }));
+  const rows = [...factualRows, ...parsed.rows];
+  const points = countRoundPoints(rows);
+  const winner: "a" | "b" | "tie" = points.a === points.b ? "tie" : points.a > points.b ? "a" : "b";
   return {
     a: { name: base.a.name, emoji: parsed.a.emoji ?? base.a.emoji, tagline: parsed.a.tagline || base.a.tagline },
     b: { name: base.b.name, emoji: parsed.b.emoji ?? base.b.emoji, tagline: parsed.b.tagline || base.b.tagline },
     intro: parsed.intro,
     rows,
-    verdict: base.verdict, // replaced afterwards by the literary verdict writer
+    verdict: base.verdict,
     winner,
-    funFact: base.funFact, // always a real sentence from Wikipedia
+    funFact: base.funFact,
     sources: base.sources,
     writer: "ai",
     ...(base.intelligence ? { intelligence: base.intelligence } : {}),
