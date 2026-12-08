@@ -38,7 +38,7 @@ function Index() {
   const [error, setError] = useState<string | null>(null);
   const compare = useServerFn(compareItems);
   const m = useMutation({
-    mutationFn: (v: { a: string; b: string; nonce: string }) => compare({ data: { ...v, mode: "absurd" } }),
+    mutationFn: (v: { a: string; b: string; nonce: string }) => compare({ data: { ...v, mode: "logical" } }),
     onSuccess: (r) => {
       setError(r.error);
       setResult(r.result);

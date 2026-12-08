@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildComparison, scorePair, type EntityData } from "@/lib/compare-engine";
+import { buildComparison, countRoundPoints, scorePair, type EntityData } from "@/lib/compare-engine";
 
 const base = (over: Partial<EntityData>): EntityData => ({
   input: "x",
@@ -73,16 +73,22 @@ describe("buildComparison", () => {
     expect(r.sources.some((s) => s.url.includes("wikidata.org"))).toBe(true);
   });
 
-  it("is deterministic in absurd mode and keeps real rows", () => {
-    const one = buildComparison(cat, dog, "absurd", 2026);
-    const two = buildComparison(cat, dog, "absurd", 2026);
-    expect(one).toEqual(two);
-    expect(one.rows.length).toBeGreaterThan(10);
-    expect(one.rows.filter((x) => x.source === "playful")).toHaveLength(5);
-    expect(one.rows.filter((x) => x.source === "fact").length).toBeGreaterThan(5);
-    expect(buildComparison(cat, dog, "absurd", 2026, "another-round")).not.toEqual(one);
+  it("never adds fictional criteria in either mode", () => {
+    const logical = buildComparison(cat, dog, "logical", 2026);
+    const hybrid = buildComparison(cat, dog, "absurd", 2026, "new-round");
+    expect(hybrid.rows).toEqual(logical.rows);
+    expect(hybrid.rows.every((row) => row.source === "fact")).toBe(true);
   });
 
+  it("awards one point per won round and half a point for a draw", () => {
+    const points = countRoundPoints([
+      { criterion: "one", aValue: "a", bValue: "b", aScore: 9, bScore: 4 },
+      { criterion: "two", aValue: "a", bValue: "b", aScore: 3, bScore: 7 },
+      { criterion: "three", aValue: "a", bValue: "b", aScore: 5, bScore: 5 },
+      { criterion: "info", aValue: "a", bValue: "b", aScore: null, bScore: null },
+    ]);
+    expect(points).toEqual({ a: 1.5, b: 1.5, rounds: 3 });
+  });
   it("declares a tie when totals match", () => {
     const r = buildComparison(cat, { ...cat, id: "Q999", label: "نسخة" }, "logical", 2026);
     expect(r.winner).toBe("tie");
