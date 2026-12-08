@@ -89,15 +89,22 @@ function Index() {
           <Result r={result} onRedo={() => run(result.a.name, result.b.name, mode === "logical" ? "absurd" : "logical")} mode={mode} setMode={setMode} loading={m.isPending} />
         ) : (
           <section className="glass rounded-[2rem] p-5 sm:p-7">
-            <h2 className="mb-5 text-center text-xl font-bold">مقارنة بين عنصرين</h2>
-            <Field label="العنصر الأول" value={a} onChange={setA} placeholder="مثلاً: القهوة" />
+            <h2 className="mb-2 text-center text-xl font-bold">ما الشيئان اللذان تريد مقارنتهما؟</h2>
+            <p className="mb-5 text-center text-sm leading-relaxed text-muted-foreground">اكتب اسمين واضحين، ويمكنك المقارنة بين أشياء من عوالم مختلفة تماماً.</p>
+            <Field label="الأول: ماذا تريد أن تقارن؟" value={a} onChange={setA} placeholder="مثلاً: سيارة تويوتا كورولا 2024" />
             <div className="relative my-4 flex items-center justify-center">
               <div className="absolute inset-x-6 h-px bg-linear-to-l from-transparent via-primary/40 to-transparent" />
               <button aria-label="تبديل" onClick={() => { setA(b); setB(a); }} className="vs-orb relative">VS</button>
             </div>
-            <Field label="العنصر الثاني" value={b} onChange={setB} placeholder="مثلاً: الشاي" />
+            <Field label="الثاني: ما الطرف المقابل؟" value={b} onChange={setB} placeholder="مثلاً: هوندا سيفيك 2024" />
 
-            <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-muted/60 p-1.5">
+            <div className="mt-5 rounded-2xl border border-border/70 bg-card/50 p-3">
+              <p className="text-sm font-bold">اختر أسلوب المقارنة</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                المنطقية تعرض الحقائق المتاحة دون افتراض أن الأكبر أفضل دائماً. غير المنطقية تضيف معايير فكاهية للتسلية.
+              </p>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl bg-muted/60 p-1.5">
               {(["logical", "absurd"] as const).map((md) => (
                 <button
                   key={md}
@@ -109,6 +116,14 @@ function Index() {
               ))}
             </div>
 
+            <div className="mt-5 rounded-2xl bg-muted/40 p-3">
+              <p className="mb-2 text-xs font-bold text-muted-foreground">نصائح لسؤال أدق</p>
+              <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+                <li>• حدّد الطراز والسنة عند مقارنة المنتجات.</li>
+                <li>• استخدم الاسم الكامل عند مقارنة الأشخاص أو الأعمال.</li>
+                <li>• لا بأس بمقارنة أشياء مختلفة؛ سنعرض الحقائق المتاحة لكل طرف.</li>
+              </ul>
+            </div>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {IDEAS.slice(0, 5).map(([x, y]) => (
                 <button key={x + y} onClick={() => { setA(x); setB(y); }} className="rounded-full border border-border bg-card/70 px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
@@ -173,6 +188,11 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
         <SideCard s={r.b} total={totalB} tone="b" />
       </section>
       <p className="px-2 text-center leading-relaxed text-muted-foreground">{r.intro}</p>
+
+      <section className="rounded-2xl border border-border/70 bg-card/50 p-4 text-sm leading-relaxed">
+        <h3 className="mb-1 font-bold">كيف تقرأ هذه المقارنة؟</h3>
+        <p className="text-muted-foreground">كل صف يعرض معلومة متاحة عن الطرفين. ظهور «غير متوفر» يعني أن المصدر لم يقدم قيمة موثوقة لهذا الحقل، وليس أن القيمة تساوي صفراً. بعض الصفوف معلومات وصفية بلا نقاط لأنها لا تثبت التفوق وحدها.</p>
+      </section>
 
       <section className="glass overflow-hidden rounded-[2rem]">
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] border-b border-border bg-muted/50 text-sm font-bold">
