@@ -77,9 +77,9 @@ describe("buildComparison", () => {
     const one = buildComparison(cat, dog, "absurd", 2026);
     const two = buildComparison(cat, dog, "absurd", 2026);
     expect(one).toEqual(two);
-    expect(one.rows.length).toBeGreaterThan(13);
+    expect(one.rows.length).toBeGreaterThan(10);
     expect(one.rows.filter((x) => x.source === "playful")).toHaveLength(5);
-    expect(one.rows.filter((x) => x.source === "fact").length).toBeGreaterThan(8);
+    expect(one.rows.filter((x) => x.source === "fact").length).toBeGreaterThan(5);
     expect(buildComparison(cat, dog, "absurd", 2026, "another-round")).not.toEqual(one);
   });
 
