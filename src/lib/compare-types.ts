@@ -1,3 +1,5 @@
+import type { IntelligenceReport } from "./intelligence";
+
 export type Side = { name: string; emoji: string; tagline: string };
 // A null score means the row is informational only (no bar, not counted in totals).
 export type Row = {
@@ -22,4 +24,5 @@ export type Comparison = {
   sources: { title: string; url: string }[];
   // Who wrote the text: "ai" = a free-tier AI model phrased the real facts, "facts" = the plain fact engine.
   writer?: "ai" | "facts";
+  intelligence?: IntelligenceReport;
 };
