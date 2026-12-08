@@ -231,13 +231,12 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
       const qb = quantityOf(b.claims[p.id]);
       if (pass === 1 && !(qa && qb)) continue;
       if (pass === 2 && !(qa || qb)) continue;
-      const sameUnit = !!(qa && qb && qa.unit === qb.unit);
       const show = (q: typeof qa) => (q ? `${fmtNumber(q.amount)}${q.unit ? ` ${q.unit}` : ""}` : NA);
       used.add(p.id);
       extra.push(scoredRow(p.label, show(qa), show(qb), null));
     }
     for (const p of ITEM_PROPS) {
-      if (used.has(p.id) || extra.length >= 4) continue;
+      if (used.has(p.id) || extra.length >= 6) continue;
       const ta = itemsText(a.claims[p.id]);
       const tb = itemsText(b.claims[p.id]);
       if (pass === 1 && !(ta && tb)) continue;
@@ -245,7 +244,7 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
       used.add(p.id);
       extra.push(scoredRow(p.label, ta ?? NA, tb ?? NA, null));
     }
-    if (!used.has("date") && extra.length < 4) {
+    if (!used.has("date") && extra.length < 6) {
       const da = dateOf(a);
       const db = dateOf(b);
       if ((pass === 1 && da && db) || (pass === 2 && (da || db))) {
