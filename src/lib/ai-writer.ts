@@ -128,7 +128,7 @@ export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | nul
 
 }
 
-function buildMessages(a: EntityData, _mode: Mode, nowYear: number, nonce = "") {
+function buildMessages(a: EntityData, b: EntityData, _mode: Mode, nowYear: number, nonce = "") {
   const facts = factRows(a, b, nowYear).map((r) => ({ criterion: r.criterion, a: r.aValue, b: r.bValue }));
   const data = {
     a: { name: a.label, description: a.description || a.descriptionEn, about: a.extract.slice(0, 600) },
