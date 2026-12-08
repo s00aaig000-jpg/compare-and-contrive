@@ -267,59 +267,6 @@ export function factRows(a: EntityData, b: EntityData, nowYear: number): Row[] {
   return [...rows, ...extra];
 }
 
-const ABSURD: { criterion: string; tiers: [string, string, string, string] }[] = [
-  { criterion: "القدرة على النجاة من يوم الاثنين", tiers: ["ينهار قبل الإفطار", "يصمد حتى القهوة الثانية", "ينجو بصعوبة وبدون ابتسامة", "يعامل الاثنين كأنه يوم إجازة"] },
-  { criterion: "مستوى الدراما", tiers: ["هادئ كقطعة جبن", "دراما خفيفة عند الضرورة", "يحوّل الموقف إلى مسلسل", "موسم كامل مع موسيقى حزينة"] },
-  { criterion: "فرصة الفوز في معركة وسائد", tiers: ["يستسلم من الوسادة الأولى", "يقاتل ثم يطلب قيلولة", "خصم محترم ومزعج", "بطل بطولة الوسائد الدولية"] },
-  { criterion: "احتمال التحول إلى ميم", tiers: ["لا أحد سيلتفت", "ميم داخل العائلة", "ينتشر في مجموعات الأصدقاء", "يحتاج إلى موسوعة لتوثيق شهرته"] },
-  { criterion: "إقناع الجدة بطلب وجبة إضافية", tiers: ["تقول له: شبعت؟", "يحصل على لقمة مجاملة", "ينال نصف صحن", "تعلن الجدة حالة استنفار للمطبخ"] },
-  { criterion: "الأداء تحت ضغط نفاد البطارية", tiers: ["يعلن الاستسلام فوراً", "يبدأ التوتر عند 20%", "يصمد حتى آخر إشعار", "يعيش على 1% وكأنه بطل أكشن"] },
-  { criterion: "القدرة على إفساد صورة جماعية", tiers: ["يمر دون ملاحظة", "يغمض عينه في صورة", "يظهر خلف الجميع فجأة", "يصبح سبب إعادة التصوير خمس مرات"] },
-  { criterion: "مستوى الثقة عند قول: عندي خطة", tiers: ["لا توجد خطة أصلاً", "ورقة مبعثرة وبعض الأمل", "خطة قابلة للتصديق", "عرض تقديمي مع مؤثرات"] },
-  { criterion: "سرعة الرد على رسالة: وينك؟", tiers: ["يرد بعد انتهاء المناسبة", "يقرأ ولا يرد", "يرد قبل أن تقلق", "يظهر قبل وصول الرسالة"] },
-  { criterion: "قابلية تحوله إلى طبق جانبي", tiers: ["لا يصلح للمطبخ", "زينة على طرف الطبق", "إضافة مرحب بها", "نجم قائمة الطعام"] },
-  { criterion: "القدرة على تحمل اجتماع طويل", tiers: ["يذوب في أول عشر دقائق", "يرسم مربعات في الدفتر", "ينجو مع قهوة", "يطلب تمديد الاجتماع ليستمتع"] },
-  { criterion: "النجاح في اختبار الباب الذي يُسحب بدل أن يُدفع", tiers: ["يخسر أمام الباب", "يجرب الاتجاهين", "يتعلم من أول محاولة", "يفتح الباب ويعطيه محاضرة"] },
-  { criterion: "احتمال أن يطلب منه أحد خدمة مجانية", tiers: ["لا أحد يتذكره", "طلب صغير كل فترة", "قائمة مهام متحركة", "قسم الدعم الفني للبشرية"] },
-  { criterion: "الكاريزما في طابور الانتظار", tiers: ["الطابور يتجاوزه", "ينظر إلى الساعة", "يصنع صداقة مع المنتظرين", "يقنع الطابور بالتصفيق له"] },
-  { criterion: "القدرة على جعل موقف عادي يبدو ملحمياً", tiers: ["لا شيء يحدث", "مبالغة بسيطة", "موسيقى تصويرية في الخيال", "إعلان رسمي ونهاية موسم"] },
-  { criterion: "مستوى الفوضى عند محاولة التنظيم", tiers: ["مرتب بشكل مريب", "فوضى يمكن احتمالها", "ثلاث قوائم ولا نتيجة", "الفوضى تطلب منه استشارة"] },
-  { criterion: "احتمال الفوز في نقاش عن آخر قطعة بيتزا", tiers: ["يتنازل قبل البداية", "يطلب تقسيمها", "يدافع عن حقه بحماس", "يستشهد بالدستور الغذائي"] },
-  { criterion: "القدرة على إبهار طفل صغير", tiers: ["لا يرفع حاجبه", "يحصل على ابتسامة", "ينال لقب الصديق", "يُطلب منه إعادة الخدعة مراراً"] },
-  { criterion: "الجاهزية لرحلة بلا تخطيط", tiers: ["ينسى الحقيبة", "يحضر الشاحن فقط", "يتصرف عند الطوارئ", "يحوّل الضياع إلى برنامج سياحي"] },
-  { criterion: "احتمال أن يصبح مدير مجموعة العائلة", tiers: ["يخرج من المجموعة", "يرسل ملصقاً كل شهر", "يذكّر الجميع بالمواعيد", "يضع قوانين ويعين مشرفين"] },
-  { criterion: "القدرة على إقناع جهاز ذكي بالتعاون", tiers: ["يتشاجر مع زر التشغيل", "يعيد تشغيله مراراً", "يتفاهم معه بهدوء", "الجهاز يطلب منه نصيحة"] },
-  { criterion: "مستوى الهيبة عند دخول الغرفة", tiers: ["لا أحد يلاحظ", "تحية من شخص واحد", "تتجه الأنظار للحظة", "حتى الكرسي يفسح له المجال"] },
-  { criterion: "السرعة في اختراع عذر مقبول", tiers: ["يصمت طويلاً", "يقول: كنت مشغولاً", "عذر مقنع نسبياً", "قصة لها بداية وعقدة ونهاية"] },
-  { criterion: "احتمال أن ينجو من تحدي الرقص", tiers: ["يطلب إعفاءً", "حركتان ثم انسحاب", "إيقاع مقبول", "الجمهور يطلب جولة إضافية"] },
-];
-
-export const ABSURD_CRITERIA = new Set(ABSURD.map((c) => c.criterion));
-
-function factBanter(row: Row, a: EntityData, b: EntityData, nonce: string, index: number): string {
-  const seed = hash(`${a.id}|${b.id}|${row.criterion}|${nonce}`);
-  const winner = row.aScore === null || row.bScore === null ? null : row.aScore > row.bScore ? a.label : row.bScore > row.aScore ? b.label : null;
-  const options = winner
-    ? [`في «${row.criterion}» خطف ${winner} الجولة؛ الطرف الآخر يراجع خطته الآن.`, `هذه الجولة ذهبت إلى ${winner}. لا دراما، فقط الأرقام ترتدي قبعة الحكم.`, `نقطة هذه الجولة لـ${winner}؛ يبدو أنه حضر ومعه واجب المعيار.`, `في هذا الملف تحديداً، ${winner} متقدم. نسمح للطرف الثاني بطلب إعادة بعد الاستراحة.`]
-    : row.aScore !== null && row.bScore !== null
-      ? ["تعادل هنا؛ حتى لوحة النتائج لم تجد سبباً للتدخل.", "لا غالب في هذا المعيار، والوسيط يطالب الجميع بالهدوء.", "الجولة متعادلة؛ يمكن للطرفين تقاسم كعكة الفوز."]
-      : ["هذه معلومة للتعريف لا للمفاضلة؛ لا نحول كل شيء إلى مسابقة جمال.", "المصدر لم يمنحنا رقماً هنا، ولن نخترع واحداً لمجرد إثارة الحماس.", "معلومة وصفية بحتة؛ لا فائز ولا خاسر، فقط معرفة ترتدي ابتسامة."];
-  return options[(seed + index) % options.length] ?? options[0] ?? "";
-}
-
-export function absurdRows(a: EntityData, b: EntityData, nowYear: number, nonce = "stable"): Row[] {
-  const seed = hash(`${a.id}|${b.id}|${nonce}`);
-  const facts = factRows(a, b, nowYear).map((row, index) => ({ ...row, source: "fact" as const, note: factBanter(row, a, b, nonce, index) }));
-  const selected = [...ABSURD].sort((x, y) => hash(`${seed}|${x.criterion}`) - hash(`${seed}|${y.criterion}`)).slice(0, 5);
-  const fun = selected.map((c) => {
-    const sa = hash(`${a.id}|${c.criterion}|${nonce}`) % 11;
-    let sb = hash(`${b.id}|${c.criterion}|${nonce}`) % 11;
-    if (sb === sa) sb = (sb + 3) % 11;
-    const tier = (score: number) => c.tiers[Math.min(3, Math.floor(score / 2.5))] ?? "";
-    return { criterion: c.criterion, aValue: tier(sa), bValue: tier(sb), aScore: sa, bScore: sb, source: "playful" as const, note: "مقياس خيالي للتسلية فقط؛ لا يمثل حقيقة علمية أو معلومة موثّقة." } satisfies Row;
-  });
-  return [...facts, ...fun];
-}
 function sentences(text: string): string[] {
   return text
     .replace(/\s+/g, " ")
@@ -337,16 +284,23 @@ export function pickFunFact(e: EntityData): string {
   return text || shortDescription(e) || `لا توجد معلومة طريفة عن ${e.label} في المصادر المتاحة.`;
 }
 
-function totals(rows: Row[]): [number, number] {
-  return [
-    rows.reduce((s, r) => s + (r.aScore ?? 0), 0),
-    rows.reduce((s, r) => s + (r.bScore ?? 0), 0),
-  ];
+export function countRoundPoints(rows: Row[]): { a: number; b: number; rounds: number } {
+  let a = 0;
+  let b = 0;
+  let rounds = 0;
+  for (const row of rows) {
+    if (row.aScore === null || row.bScore === null) continue;
+    rounds += 1;
+    if (row.aScore > row.bScore) a += 1;
+    else if (row.bScore > row.aScore) b += 1;
+    else { a += 0.5; b += 0.5; }
+  }
+  return { a, b, rounds };
 }
 
-export function buildComparison(a: EntityData, b: EntityData, mode: Mode, nowYear = new Date().getFullYear(), nonce = "stable"): Comparison {
-  const rows = mode === "absurd" ? absurdRows(a, b, nowYear, nonce) : factRows(a, b, nowYear);
-  const [ta, tb] = totals(rows);
+export function buildComparison(a: EntityData, b: EntityData, _mode: Mode, nowYear = new Date().getFullYear(), _nonce = "stable"): Comparison {
+  const rows = factRows(a, b, nowYear).map((row) => ({ ...row, source: "fact" as const }));
+  const { a: ta, b: tb } = countRoundPoints(rows);
   const winner: "a" | "b" | "tie" = ta === tb ? "tie" : ta > tb ? "a" : "b";
   const win = winner === "a" ? a : b;
   const lose = winner === "a" ? b : a;
@@ -384,7 +338,7 @@ export function buildComparison(a: EntityData, b: EntityData, mode: Mode, nowYea
 
   const da = shortDescription(a);
   const db = shortDescription(b);
-  const intro = mode === "absurd" ? `اليوم نضع «${a.label}» و«${b.label}» في مواجهة تجمع الحقائق مع قليل من الشغب؛ الأرقام لها مصادر، أما المقاييس الغريبة فلها مزاجها الخاص!` : `مواجهة بين «${a.label}»${da ? ` (${da})` : ""} و«${b.label}»${db ? ` (${db})` : ""}.`;
+  const intro = `مواجهة بين «${a.label}»${da ? ` (${da})` : ""} و«${b.label}»${db ? ` (${db})` : ""}. سنبدأ بما تثبته المصادر، ثم نحتكم إلى جولات مقارنة واضحة.`;
 
   const sources: { title: string; url: string }[] = [];
   for (const e of [a, b]) {
