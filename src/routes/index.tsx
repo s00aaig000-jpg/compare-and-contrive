@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Award, Copy, Dices, ExternalLink, FileText, Gauge, Globe2, Loader2, Ruler, Scale, Settings2, Shuffle, Sparkles } from "lucide-react";
+import { ArrowLeft, Award, Copy, Dices, ExternalLink, FileText, Gauge, Globe2, Loader2, Ruler, Scale, Settings2, Sparkles } from "lucide-react";
 import { compareItems } from "@/lib/compare.functions";
 import type { Comparison } from "@/lib/compare-types";
 
@@ -31,17 +31,14 @@ const IDEAS: [string, string][] = [
   ["الصحراء", "القمر"],
 ];
 
-type Mode = "logical" | "absurd";
-
 function Index() {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
-  const [mode, setMode] = useState<Mode>("logical");
   const [result, setResult] = useState<Comparison | null>(null);
   const [error, setError] = useState<string | null>(null);
   const compare = useServerFn(compareItems);
   const m = useMutation({
-    mutationFn: (v: { a: string; b: string; mode: Mode }) => compare({ data: v }),
+    mutationFn: (v: { a: string; b: string; nonce: string }) => compare({ data: { ...v, mode: "absurd" } }),
     onSuccess: (r) => {
       setError(r.error);
       setResult(r.result);
@@ -50,10 +47,11 @@ function Index() {
     onError: () => setError("تعذّر الاتصال، حاول مرة أخرى."),
   });
 
-  const run = (x = a, y = b, md = mode) => {
+  const run = (x = a, y = b) => {
     if (!x.trim() || !y.trim()) return;
     setError(null);
-    m.mutate({ a: x.trim(), b: y.trim(), mode: md });
+    const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    m.mutate({ a: x.trim(), b: y.trim(), nonce });
   };
 
   const random = () => {
@@ -72,7 +70,7 @@ function Index() {
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-extrabold tracking-tight">قارِن</h1>
-            <p className="text-sm text-muted-foreground">أي شيء ضد أي شيء — بمنطق أو بجنون</p>
+            <p className="text-sm text-muted-foreground">حقائق حقيقية… وتعليقات لا تعرف الهدوء</p>
           </div>
           {result ? (
             <button aria-label="مقارنة جديدة" onClick={() => setResult(null)} className="glass flex size-11 items-center justify-center rounded-2xl">
@@ -86,11 +84,11 @@ function Index() {
         </header>
 
         {result ? (
-          <Result r={result} onRedo={() => run(result.a.name, result.b.name, mode === "logical" ? "absurd" : "logical")} mode={mode} setMode={setMode} loading={m.isPending} />
+          <Result r={result} onRedo={() => run(result.a.name, result.b.name)} loading={m.isPending} />
         ) : (
           <section className="glass home-panel rounded-[2rem] p-5 sm:p-7">
             <h2 className="mb-2 text-center text-xl font-bold">ما الشيئان اللذان تريد مقارنتهما؟</h2>
-            <p className="mb-5 text-center text-sm leading-relaxed text-muted-foreground">اكتب اسمين واضحين، ويمكنك المقارنة بين أشياء من عوالم مختلفة تماماً.</p>
+            <p className="mb-5 text-center text-sm leading-relaxed text-muted-foreground">اختر أي شيئين من أي عالمين. سنجمع ما نعرفه عنهما، ثم نقدمه لك بمعلومات موثقة وروح مرحة ومفاجآت خاصة بهذه المواجهة.</p>
             <Field label="الأول: ماذا تريد أن تقارن؟" value={a} onChange={setA} placeholder="مثلاً: سيارة تويوتا كورولا 2024" />
             <div className="relative my-4 flex items-center justify-center">
               <div className="absolute inset-x-6 h-px bg-linear-to-l from-transparent via-primary/40 to-transparent" />
@@ -98,30 +96,20 @@ function Index() {
             </div>
             <Field label="الثاني: ما الطرف المقابل؟" value={b} onChange={setB} placeholder="مثلاً: هوندا سيفيك 2024" />
 
-            <div className="mt-5 rounded-2xl border border-border/70 bg-card/50 p-3">
-              <p className="text-sm font-bold">اختر أسلوب المقارنة</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                المنطقية تعرض الحقائق المتاحة دون افتراض أن الأكبر أفضل دائماً. غير المنطقية تضيف معايير فكاهية للتسلية.
+            <div className="mt-5 rounded-2xl border border-primary/15 bg-primary/5 p-4">
+              <p className="text-sm font-extrabold">🎭 خلطة قارِن الخاصة</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                لا تختَر بين الجدية والضحك: ستحصل على الحقائق والجوائز والأرقام المتاحة، مشروحة بخفة دم، مع زوايا ذكية ومقاييس عبثية تتغير من مواجهة لأخرى.
               </p>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl bg-muted/60 p-1.5">
-              {(["logical", "absurd"] as const).map((md) => (
-                <button
-                  key={md}
-                  onClick={() => setMode(md)}
-                  className={`mode-option rounded-xl py-2.5 text-sm font-semibold transition ${mode === md ? "is-selected bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
-                >
-                  {md === "logical" ? "🧠 منطقية" : "🤪 غير منطقية"}
-                </button>
-              ))}
             </div>
 
             <div className="mt-5 rounded-2xl bg-muted/40 p-3">
-              <p className="mb-2 text-xs font-bold text-muted-foreground">نصائح لسؤال أدق</p>
+              <p className="mb-2 text-xs font-bold text-muted-foreground">كيف تحصل على مقارنة أغنى؟</p>
               <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-                <li>• حدّد الطراز والسنة عند مقارنة المنتجات.</li>
-                <li>• استخدم الاسم الكامل عند مقارنة الأشخاص أو الأعمال.</li>
-                <li>• لا بأس بمقارنة أشياء مختلفة؛ سنعرض الحقائق المتاحة لكل طرف.</li>
+                <li>• اكتب الاسم الكامل للشخص أو الشركة أو العمل.</li>
+                <li>• أضف السنة أو الطراز عند مقارنة السيارات والمنتجات.</li>
+                <li>• يمكنك مقارنة شيئين مختلفين تماماً؛ سنوضح ما يمكن مقارنته وما لا يصح قياسه.</li>
+                <li>• سنبحث عن الإنجازات والجوائز والملكية والتأثير والأرقام متى توفرت في المصادر.</li>
               </ul>
             </div>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -172,7 +160,7 @@ function Bar({ v, tone }: { v: number; tone: "a" | "b" }) {
   );
 }
 
-function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => void; mode: Mode; setMode: (m: Mode) => void; loading: boolean }) {
+function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loading: boolean }) {
   const winnerName = r.winner === "a" ? r.a.name : r.winner === "b" ? r.b.name : "تعادل!";
   const groups = [
     { title: "الحجم والأبعاد", icon: Ruler, match: /المساحة|الكتلة|الارتفاع|الطول|العرض|الحجم|عدد السكان/ },
@@ -183,9 +171,11 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
   ];
   const used = new Set<string>();
   const aiRows = r.rows.filter((row) => row.source === "ai");
-  const factRows = r.rows.filter((row) => row.source !== "ai");
+  const playfulRows = r.rows.filter((row) => row.source === "playful");
+  const factRows = r.rows.filter((row) => row.source !== "ai" && row.source !== "playful");
   const sections = [
-    { title: "التحليل الذكي", icon: Sparkles, match: /^$/, rows: aiRows, ai: true },
+    { title: "زوايا ذكية ومشاكسات خاصة", icon: Sparkles, match: /^$/, rows: aiRows, ai: true },
+    { title: "مقاييس لا يعترف بها العلماء", icon: Dices, match: /^$/, rows: playfulRows, playful: true },
     ...groups.map((g) => {
       const rows = factRows.filter((row) => !used.has(row.criterion) && g.match.test(row.criterion));
       rows.forEach((row) => used.add(row.criterion));
@@ -237,9 +227,11 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
               <div className="flex items-center justify-between gap-3 border-b border-white/60 bg-white/35 px-4 py-3">
                 <h3 className="flex items-center gap-2 font-extrabold"><Icon className="size-5 text-primary" />{section.title}</h3>
                 {section.ai ? (
-                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">تقدير ذكي · ليس رقماً موثّقاً</span>
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">تحليل تقديري وليس حقيقة رقمية</span>
+                ) : section.playful ? (
+                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">خيال للضحك فقط</span>
                 ) : (
-                  <span className="h-2 w-16 rounded-full bg-gradient-to-l from-cyan-400 via-violet-500 to-indigo-500 opacity-80" />
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">معلومة من المصدر</span>
                 )}
               </div>
               <div className="space-y-3 p-3 sm:p-4">
@@ -256,18 +248,17 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
         <div className="flex items-start gap-3">
           <div className="rounded-2xl bg-primary/10 p-2.5"><Award className="size-7 text-primary" /></div>
           <div className="min-w-0">
-            <p className="text-xs font-bold tracking-wide text-primary">الحُكم الختامي · مرافعة الأدلة</p>
-            <h3 className="mt-1 text-lg font-extrabold">{r.winner === "tie" ? "انتهت المواجهة بالتعادل" : `الحكم لصالح: ${winnerName}`}</h3>
+            <p className="text-xs font-bold tracking-wide text-primary">صافرة النهاية · حكم الجولة</p>
+            <h3 className="mt-1 text-lg font-extrabold">{r.winner === "tie" ? "لا غالب ولا مغلوب… اطلبوا إعادة!" : `فائز هذه الجولة: ${winnerName}`}</h3>
             <p className="mt-3 border-r-2 border-primary/50 pr-3 text-[15px] leading-8 text-foreground/90">{r.verdict}</p>
-            <p className="mt-3 rounded-2xl bg-white/45 p-3 text-sm leading-relaxed"><Sparkles className="ml-1 inline size-4 text-primary" />{r.funFact}</p>
+            <p className="mt-3 rounded-2xl bg-white/45 p-3 text-sm leading-relaxed"><Sparkles className="ml-1 inline size-4 text-primary" />معلومة حقيقية تستحق أن ترفع حاجبك: {r.funFact}</p>
           </div>
         </div>
       </section>
 
       <section className="glass-soft rounded-2xl p-4 text-xs leading-relaxed text-muted-foreground">
-        <h3 className="mb-1 font-bold text-foreground">ملاحظة حول الدرجات</h3>
-        الصفوف التي لا تحتوي على شريط تقييم تعرض حقائق وصفية فقط. و«غير متوفر» تعني أن المصدر لم يقدم قيمة موثوقة، ولا تعني أن القيمة تساوي صفرًا.
-        {aiRows.length > 0 && " درجات «التحليل الذكي» أحكام تقديرية كتبها نموذج ذكاء اصطناعي استناداً إلى الحقائق الموثّقة، وهي مفتوحة للنقاش."}
+        <h3 className="mb-1 font-bold text-foreground">دليل فكّ الشفرة</h3>
+        الحقائق مأخوذة من المصادر وتُعرض بتعليقات مرحة لا تغيّر معناها. و«غير متوفر» تعني أن المصدر لم يقدم قيمة موثوقة، لا أن القيمة صفر. المقاييس العبثية خيال للتسلية، ودرجات التحليل الذكي تقديرات وليست أرقاماً موثقة. لا نحكم على قيمة شيئين مختلفين من مجموع النقاط وحده.
       </section>
 
       {r.sources.length > 0 && (
@@ -285,8 +276,8 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
       <div className="grid grid-cols-2 gap-3">
         <button onClick={copy} className="glass flex items-center justify-center gap-2 rounded-2xl py-3 font-bold"><Copy className="size-4" /> نسخ المقارنة</button>
         <button onClick={onRedo} disabled={loading} className="cta flex items-center justify-center gap-2 rounded-2xl py-3 font-bold disabled:opacity-60">
-          {loading ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />}
-          {mode === "logical" ? "نسخة غير منطقية" : "نسخة منطقية"}
+          {loading ? <Loader2 className="size-4 animate-spin" /> : <Dices className="size-4" />}
+          جولة جديدة بزاوية مختلفة
         </button>
       </div>
     </div>
