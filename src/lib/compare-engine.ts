@@ -1,6 +1,7 @@
 // Pure comparison engine: turns facts fetched from Wikidata/Wikipedia into a comparison table.
 // No AI, no network, no runtime imports, so it is easy to test.
 import type { Comparison, Row } from "./compare-types";
+import { analyzePair } from "./intelligence";
 
 export type Claim =
   | { type: "item"; id: string; label: string; labelEn: string }
@@ -362,5 +363,6 @@ export function buildComparison(a: EntityData, b: EntityData, mode: Mode, nowYea
     funFact: pickFunFact(winner === "tie" ? a : win),
     sources,
     writer: "facts",
+    intelligence: analyzePair(a, b, rows),
   };
 }
