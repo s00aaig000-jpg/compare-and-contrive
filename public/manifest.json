@@ -1,83 +1,25 @@
 {
   "id": "/",
-  "name": "Muqaranat",
-  "short_name": "Muqaranat",
-  "description": "قارن أي شيء بأي شيء: مقارنات منطقية أو مضحكة من معلومات حقيقية على الإنترنت.",
+  "name": "قارن وابتكر",
+  "short_name": "قارن",
+  "description": "قارن أي شيء بأي شيء: حقائق موثقة وجولات تحليلية وملحمة حسم.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/?source=pwa",
+  "start_url": "/?source=installed-app",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#272964",
   "theme_color": "#272964",
-  "categories": [
-    "entertainment",
-    "utilities"
-  ],
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-maskable-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ],
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
+  "categories": ["education", "entertainment", "utilities"],
   "prefer_related_applications": false,
   "related_applications": [],
-  "launch_handler": {
-    "client_mode": "navigate-existing"
-  },
-  "screenshots": [
-    {
-      "src": "/screenshots/home.png",
-      "sizes": "1080x1852",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "الصفحة الرئيسية: اكتب العنصرين اللذين تريد مقارنتهما"
-    },
-    {
-      "src": "/screenshots/options.png",
-      "sizes": "1080x1852",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "اختر أسلوب المقارنة: منطقية أو غير منطقية"
-    },
-    {
-      "src": "/screenshots/result.png",
-      "sizes": "1080x1852",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "نتيجة المقارنة مع شرائط التقييم لكل معيار"
-    },
-    {
-      "src": "/screenshots/verdict.png",
-      "sizes": "1080x1852",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "الحكم النهائي والمعلومة الطريفة والمصادر"
-    }
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
