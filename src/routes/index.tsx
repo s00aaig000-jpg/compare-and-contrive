@@ -10,9 +10,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "قارِن — مقارنة أي شيء بأي شيء" },
-      { name: "description", content: "اكتب أي عنصرين، ونبحث في الإنترنت ونصنع لك مقارنة مفصلة منطقية أو عبثية في جدول أنيق." },
+      { name: "description", content: "قارن أي شيئين: حقائق موثقة، زوايا ذكية، ومقاييس عبثية بروح مرحة." },
       { property: "og:title", content: "قارِن — مقارنة أي شيء بأي شيء" },
-      { property: "og:description", content: "مقارنات منطقية أو مضحكة بين أي شيئين، مبنية على معلومات من الإنترنت." },
+      { property: "og:description", content: "حقائق ومقارنات مرحة ومخصصة بين أي شيئين، مع مصادر واضحة." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -174,8 +174,8 @@ function Result({ r, onRedo, loading }: { r: Comparison; onRedo: () => void; loa
   const playfulRows = r.rows.filter((row) => row.source === "playful");
   const factRows = r.rows.filter((row) => row.source !== "ai" && row.source !== "playful");
   const sections = [
-    { title: "زوايا ذكية ومشاكسات خاصة", icon: Sparkles, match: /^$/, rows: aiRows, ai: true },
-    { title: "مقاييس لا يعترف بها العلماء", icon: Dices, match: /^$/, rows: playfulRows, playful: true },
+    { title: "زوايا ذكية ومشاكسات خاصة", icon: Sparkles, match: /^$/, rows: aiRows, ai: true, playful: false },
+    { title: "مقاييس لا يعترف بها العلماء", icon: Dices, match: /^$/, rows: playfulRows, ai: false, playful: true },
     ...groups.map((g) => {
       const rows = factRows.filter((row) => !used.has(row.criterion) && g.match.test(row.criterion));
       rows.forEach((row) => used.add(row.criterion));
