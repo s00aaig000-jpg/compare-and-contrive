@@ -49,5 +49,35 @@
   "related_applications": [],
   "launch_handler": {
     "client_mode": "navigate-existing"
-  }
+  },
+  "screenshots": [
+    {
+      "src": "/screenshots/home.png",
+      "sizes": "1080x1852",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "الصفحة الرئيسية: اكتب العنصرين اللذين تريد مقارنتهما"
+    },
+    {
+      "src": "/screenshots/options.png",
+      "sizes": "1080x1852",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "اختر أسلوب المقارنة: منطقية أو غير منطقية"
+    },
+    {
+      "src": "/screenshots/result.png",
+      "sizes": "1080x1852",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "نتيجة المقارنة مع شرائط التقييم لكل معيار"
+    },
+    {
+      "src": "/screenshots/verdict.png",
+      "sizes": "1080x1852",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "الحكم النهائي والمعلومة الطريفة والمصادر"
+    }
+  ]
 }
