@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { buildComparison, scorePair, type EntityData } from "@/lib/compare-engine";
+
+const base = (over: Partial<EntityData>): EntityData => ({
+  input: "x",
+  id: "Q1",
+  label: "x",
+  labelEn: "x",
+  description: "",
+  descriptionEn: "",
+  extract: "",
+  articleUrl: null,
+  wikidataUrl: "https://www.wikidata.org/wiki/Q1",
+  langCount: 10,
+  articleLength: 1000,
+  views30d: 1000,
+  claims: {},
+  ...over,
+});
+
+const cat = base({
+  id: "Q146",
+  label: "القطة",
+  labelEn: "cat",
+  description: "حيوان أليف",
+  langCount: 300,
+  views30d: 900000,
+  articleLength: 90000,
+  extract: "القطة حيوان أليف. تعيش القطط مع البشر منذ آلاف السنين وتشتهر باستقلاليتها الكبيرة بين الحيوانات.",
+  claims: {
+    P31: [{ type: "item", id: "Q1", label: "نوع حيواني", labelEn: "species" }],
+    P2067: [{ type: "quantity", amount: 4, unit: "كيلوغرام" }],
+  },
+});
+const dog = base({
+  id: "Q144",
+  label: "الكلب",
+  labelEn: "dog",
+  description: "حيوان أليف",
+  langCount: 280,
+  views30d: 700000,
+  articleLength: 80000,
+  claims: {
+    P31: [{ type: "item", id: "Q1", label: "نوع حيواني", labelEn: "species" }],
+    P2067: [{ type: "quantity", amount: 20, unit: "كيلوغرام" }],
+  },
+});
+
+describe("scorePair", () => {
+  it("gives the larger value 10 and compresses big gaps", () => {
+    expect(scorePair(100, 10)).toEqual([10, 7]);
+    expect(scorePair(5, 5)).toEqual([10, 10]);
+    expect(scorePair(null, 5)).toBeNull();
+    expect(scorePair(0, 0)).toBeNull();
+  });
+});
+
+describe("buildComparison", () => {
+  it("builds a logical comparison from facts only", () => {
+    const r = buildComparison(cat, dog, "logical", 2026);
+    expect(r.rows.length).toBeGreaterThanOrEqual(5);
+    expect(r.winner).toBe("a");
+    expect(r.a.emoji).toBe("🐱");
+    expect(r.b.emoji).toBe("🐶");
+    const weight = r.rows.find((x) => x.criterion === "الكتلة");
+    expect(weight?.aValue).toContain("كيلوغرام");
+    expect(r.rows.every((x) => x.aScore === null || (x.aScore >= 0 && x.aScore <= 10))).toBe(true);
+    expect(r.sources.some((s) => s.url.includes("wikidata.org"))).toBe(true);
+  });
+
+  it("is deterministic in absurd mode and keeps real rows", () => {
+    const one = buildComparison(cat, dog, "absurd", 2026);
+    const two = buildComparison(cat, dog, "absurd", 2026);
+    expect(one).toEqual(two);
+    expect(one.rows.length).toBe(8);
+    expect(one.rows.some((x) => x.criterion === "مستوى الدراما")).toBe(true);
+  });
+
+  it("declares a tie when totals match", () => {
+    const r = buildComparison(cat, { ...cat, id: "Q999", label: "نسخة" }, "logical", 2026);
+    expect(r.winner).toBe("tie");
+  });
+});

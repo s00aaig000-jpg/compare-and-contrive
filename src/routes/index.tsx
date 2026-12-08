@@ -72,7 +72,7 @@ function Index() {
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-extrabold tracking-tight">قارِن</h1>
-            <p className="text-sm text-muted-foreground">أي شيء ضد أي شيء — بذكاء أو بجنون</p>
+            <p className="text-sm text-muted-foreground">أي شيء ضد أي شيء — بمنطق أو بجنون</p>
           </div>
           {result ? (
             <button aria-label="مقارنة جديدة" onClick={() => setResult(null)} className="glass flex size-11 items-center justify-center rounded-2xl">
@@ -158,8 +158,8 @@ function Bar({ v, tone }: { v: number; tone: "a" | "b" }) {
 }
 
 function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => void; mode: Mode; setMode: (m: Mode) => void; loading: boolean }) {
-  const totalA = r.rows.reduce((s, x) => s + x.aScore, 0);
-  const totalB = r.rows.reduce((s, x) => s + x.bScore, 0);
+  const totalA = r.rows.reduce((s, x) => s + (x.aScore ?? 0), 0);
+  const totalB = r.rows.reduce((s, x) => s + (x.bScore ?? 0), 0);
   const winnerName = r.winner === "a" ? r.a.name : r.winner === "b" ? r.b.name : "تعادل!";
   const copy = () => {
     const t = `${r.a.name} ضد ${r.b.name}\n` + r.rows.map((x) => `• ${x.criterion}: ${x.aValue} | ${x.bValue}`).join("\n") + `\n🏆 ${winnerName}\n${r.verdict}`;
@@ -183,8 +183,8 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
         {r.rows.map((x) => (
           <div key={x.criterion} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] border-b border-border/70 text-sm last:border-0">
             <div className="flex items-center p-3 font-semibold">{x.criterion}</div>
-            <Cell text={x.aValue} score={x.aScore} win={x.aScore > x.bScore} tone="a" />
-            <Cell text={x.bValue} score={x.bScore} win={x.bScore > x.aScore} tone="b" last />
+            <Cell text={x.aValue} score={x.aScore} win={x.aScore !== null && x.bScore !== null && x.aScore > x.bScore} tone="a" />
+            <Cell text={x.bValue} score={x.bScore} win={x.aScore !== null && x.bScore !== null && x.bScore > x.aScore} tone="b" last />
           </div>
         ))}
       </section>
@@ -231,12 +231,16 @@ function SideCard({ s, total, tone }: { s: Comparison["a"]; total: number; tone:
   );
 }
 
-function Cell({ text, score, win, tone, last }: { text: string; score: number; win: boolean; tone: "a" | "b"; last?: boolean }) {
+function Cell({ text, score, win, tone, last }: { text: string; score: number | null; win: boolean; tone: "a" | "b"; last?: boolean }) {
   return (
     <div className={`p-3 text-center ${last ? "" : "border-x border-border/70"} ${win ? "bg-primary/5" : ""}`}>
       <div className="leading-snug">{text}</div>
-      <Bar v={score} tone={tone} />
-      <div className="mt-1 text-[11px] text-muted-foreground">{score}/10 {win ? "✓" : ""}</div>
+      {score !== null && (
+        <>
+          <Bar v={score} tone={tone} />
+          <div className="mt-1 text-[11px] text-muted-foreground">{score}/10 {win ? "✓" : ""}</div>
+        </>
+      )}
     </div>
   );
 }
