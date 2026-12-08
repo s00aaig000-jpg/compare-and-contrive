@@ -16,4 +16,6 @@ export type Comparison = {
   winner: "a" | "b" | "tie";
   funFact: string;
   sources: { title: string; url: string }[];
+  // Who wrote the text: "ai" = a free-tier AI model phrased the real facts, "facts" = the plain fact engine.
+  writer?: "ai" | "facts";
 };

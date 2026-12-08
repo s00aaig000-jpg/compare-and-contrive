@@ -280,8 +280,10 @@ function sentences(text: string): string[] {
     .filter(Boolean);
 }
 
+const VAGUE = /(قد\s+)?(يشير|تشير|يُشير|تُشير|يعني|تعني|يقصد|قد يقصد)\s+(هذا\s+)?(المصطلح|الاسم|اللفظ)?|may refer to|can refer to|disambiguation/i;
+
 export function pickFunFact(e: EntityData): string {
-  const ss = sentences(e.extract);
+  const ss = sentences(e.extract).filter((s) => !VAGUE.test(s));
   const good = ss.find((s, i) => i > 0 && s.length >= 40 && s.length <= 220) ?? ss[0] ?? "";
   const text = good.length > 220 ? `${good.slice(0, 217)}…` : good;
   return text || shortDescription(e) || `لا توجد معلومة طريفة عن ${e.label} في المصادر المتاحة.`;
@@ -351,5 +353,6 @@ export function buildComparison(a: EntityData, b: EntityData, mode: Mode, nowYea
     winner,
     funFact: pickFunFact(winner === "tie" ? a : win),
     sources,
+    writer: "facts",
   };
 }

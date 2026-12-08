@@ -206,6 +206,7 @@ function Result({ r, onRedo, mode, loading }: { r: Comparison; onRedo: () => voi
               <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="size-3" />{s.title}</a></li>
             ))}
           </ul>
+          {r.writer === "ai" && <p className="mt-3 text-xs text-muted-foreground">✨ صيغت النصوص بمساعدة الذكاء الاصطناعي اعتماداً على حقائق ويكيبيديا وويكي داتا.</p>}
         </section>
       )}
 
