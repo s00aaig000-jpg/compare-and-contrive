@@ -193,3 +193,114 @@
   background: linear-gradient(180deg, oklch(0.5 0.2 278), oklch(0.32 0.15 278));
   box-shadow: 0 12px 30px -10px oklch(0.35 0.2 278 / 0.7), inset 0 1px 0 oklch(1 0 0 / 0.35);
 }
+
+
+/* Lively, tactile motion layer — all effects stay lightweight and respect reduced motion. */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+.app-shell::before,
+.app-shell::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: min(42vw, 30rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(55px);
+  opacity: 0.34;
+  will-change: transform;
+}
+.app-shell::before {
+  top: 8%;
+  inset-inline-start: -14%;
+  background: radial-gradient(circle, oklch(0.72 0.19 285 / 0.62), transparent 68%);
+  animation: ambient-float-a 17s ease-in-out infinite alternate;
+}
+.app-shell::after {
+  right: -13%;
+  bottom: 4%;
+  background: radial-gradient(circle, oklch(0.76 0.15 205 / 0.58), transparent 68%);
+  animation: ambient-float-b 21s ease-in-out infinite alternate;
+}
+.app-header { animation: rise-in 650ms cubic-bezier(.2,.75,.25,1) both; }
+.home-panel {
+  transform-origin: 50% 20%;
+  animation: panel-arrive 760ms cubic-bezier(.18,.82,.22,1) 90ms both;
+}
+.field-shell {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.field-shell:focus-within {
+  transform: translateY(-2px);
+  border-color: oklch(0.66 0.17 278 / 0.72);
+  box-shadow: 0 14px 30px -20px oklch(0.42 0.2 278 / 0.75), 0 0 0 3px oklch(0.65 0.16 278 / 0.1);
+}
+.interactive-input { transition: background-color 180ms ease, box-shadow 180ms ease; }
+.interactive-input:focus { background-color: oklch(1 0 0 / 0.96); }
+.vs-orb { animation: orb-breathe 4.2s ease-in-out infinite; transition: transform 260ms cubic-bezier(.2,.8,.2,1), filter 260ms ease; }
+.swap-orb { cursor: pointer; }
+.swap-orb:hover { transform: rotate(180deg) scale(1.1); filter: saturate(1.25); }
+.swap-orb:active { transform: rotate(180deg) scale(.94); }
+.mode-option { position: relative; overflow: hidden; transition: transform 220ms ease, background-color 220ms ease, box-shadow 220ms ease, color 220ms ease; }
+.mode-option:active { transform: scale(.97); }
+.mode-option.is-selected { animation: choice-pop 320ms cubic-bezier(.2,.8,.2,1); }
+.idea-chip {
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+.idea-chip:hover { transform: translateY(-3px); background: oklch(1 0 0 / .9); border-color: oklch(0.68 0.15 278 / .55); box-shadow: 0 8px 18px -13px oklch(0.35 0.16 278 / .65); }
+.idea-chip:active { transform: scale(.96); }
+.cta-button { position: relative; isolation: isolate; overflow: hidden; transition: transform 220ms ease, box-shadow 220ms ease, filter 220ms ease; }
+.cta-button::after {
+  content: "";
+  position: absolute;
+  inset-block: -40%;
+  inset-inline-start: -55%;
+  z-index: -1;
+  width: 34%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / .24), transparent);
+  transition: inset-inline-start 650ms ease;
+}
+.cta-button:hover:not(:disabled) { transform: translateY(-3px); filter: saturate(1.15); box-shadow: 0 18px 34px -12px oklch(0.35 0.2 278 / .72); }
+.cta-button:hover:not(:disabled)::after { inset-inline-start: 125%; }
+.cta-button:active:not(:disabled) { transform: translateY(0) scale(.985); }
+.cta-button.is-thinking { animation: thinking-glow 1.8s ease-in-out infinite; }
+.result-flow > * { animation: rise-in 620ms cubic-bezier(.2,.75,.25,1) both; }
+.result-flow > *:nth-child(1) { animation-delay: 0ms; }
+.result-flow > *:nth-child(2) { animation-delay: 90ms; }
+.result-flow > *:nth-child(3) { animation-delay: 160ms; }
+.result-flow > *:nth-child(4) { animation-delay: 230ms; }
+.result-flow > *:nth-child(5) { animation-delay: 300ms; }
+.result-flow > *:nth-child(6) { animation-delay: 370ms; }
+.result-hero { transform-origin: center top; }
+.side-card { transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms ease; }
+.side-card:hover { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 15px 26px -18px oklch(0.35 0.16 278 / .6); }
+.side-card:nth-child(3):hover { transform: translateY(-4px) rotate(.6deg); }
+.arena-orb { animation: arena-pulse 3s ease-in-out infinite; }
+.result-group { transition: transform 220ms ease, box-shadow 220ms ease; }
+.result-group:hover { transform: translateY(-2px); box-shadow: 0 18px 38px -24px oklch(0.35 0.16 278 / .45); }
+.metric-card { animation: metric-arrive 520ms cubic-bezier(.2,.75,.25,1) both; transition: transform 200ms ease, box-shadow 200ms ease; }
+.metric-card:hover { transform: translateY(-2px); box-shadow: 0 12px 22px -18px oklch(0.35 0.16 278 / .55); }
+.score-fill { transform-origin: right center; animation: score-reveal 1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ambient-float-a { from { transform: translate3d(0,0,0) scale(.92); } to { transform: translate3d(13vw,8vh,0) scale(1.12); } }
+@keyframes ambient-float-b { from { transform: translate3d(0,0,0) scale(1.05); } to { transform: translate3d(-12vw,-9vh,0) scale(.88); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes panel-arrive { from { opacity: 0; transform: translateY(22px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes orb-breathe { 0%,100% { box-shadow: 0 8px 24px -6px oklch(0.4 0.2 278 / .5), inset 0 -4px 10px oklch(0.4 0.15 278 / .3); } 50% { box-shadow: 0 12px 32px -4px oklch(0.48 0.22 278 / .62), inset 0 -4px 10px oklch(0.4 0.15 278 / .3); } }
+@keyframes arena-pulse { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.08) rotate(7deg); } }
+@keyframes choice-pop { 0% { transform: scale(.96); } 65% { transform: scale(1.035); } 100% { transform: scale(1); } }
+@keyframes thinking-glow { 0%,100% { box-shadow: 0 12px 30px -10px oklch(0.35 0.2 278 / .55); } 50% { box-shadow: 0 15px 38px -8px oklch(0.5 0.22 278 / .78); } }
+@keyframes metric-arrive { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes score-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before, .app-shell::after, .app-header, .home-panel, .vs-orb, .mode-option.is-selected,
+  .cta-button.is-thinking, .result-flow > *, .metric-card, .score-fill {
+    animation: none !important;
+  }
+  .field-shell, .interactive-input, .swap-orb, .mode-option, .idea-chip, .cta-button, .side-card, .result-group, .metric-card {
+    transition: none !important;
+  }
+}
