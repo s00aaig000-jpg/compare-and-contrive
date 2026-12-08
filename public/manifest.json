@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Muqaranat",
+  "short_name": "Muqaranat",
+  "description": "قارن أي شيء بأي شيء: مقارنات منطقية أو مضحكة من معلومات حقيقية على الإنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#272964",
+  "theme_color": "#272964",
+  "categories": ["entertainment", "utilities"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
