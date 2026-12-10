@@ -138,6 +138,7 @@ function buildMessages(a: EntityData, b: EntityData, _mode: Mode, nowYear: numbe
     a: { name: a.label, description: a.description || a.descriptionEn, about: a.extract.slice(0, 600) },
     b: { name: b.label, description: b.description || b.descriptionEn, about: b.extract.slice(0, 600) },
     facts,
+    comparisonFacetBank: facets.map(({ id, title, question, aliases, crossDomainLens, caution }) => ({ id, title, question, aliases, crossDomainLens, caution })),
   };
   const style = "المطلوب بطاقة من 10 إلى 20 جولة حسم بمعايير مختلفة ومخصصة لطبيعة العنصرين؛ لا نكات ولا مقاييس عبثية ولا أحكاماً عامة."; 
   const system = "أنت محلل عربي دقيق. ابدأ من الحقائق المقدمة، ثم ابنِ تقديرات مقارنة معلنة بوضوح. لا تختلق حقائق أو أرقاماً أو جوائز أو إنجازات أو ممتلكات. لا تعتبر كبر الحجم أو الوزن أو السكان أفضلية تلقائية، ولا تمنح نقطة إذا لم يوجد أساس معقول."; 
