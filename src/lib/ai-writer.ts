@@ -6,6 +6,8 @@
 // back to the plain fact engine. Keys are read from server secrets; without a key this does nothing.
 import type { Comparison, Row } from "./compare-types";
 import { countRoundPoints, factRows, type EntityData, type Mode } from "./compare-engine";
+import { analyzePair } from "./intelligence";
+import { getFacetCandidates } from "./comparison-facets";
 
 type Env = Record<string, string | undefined>;
 type Provider = { name: string; baseUrl: string; apiKey: string; model: string };
@@ -130,6 +132,8 @@ export function validate(raw: unknown, opts: ValidateOptions = {}): Parsed | nul
 
 function buildMessages(a: EntityData, b: EntityData, _mode: Mode, nowYear: number, nonce = "") {
   const facts = factRows(a, b, nowYear).map((r) => ({ criterion: r.criterion, a: r.aValue, b: r.bValue }));
+  const pair = analyzePair(a, b, []);
+  const facets = getFacetCandidates(pair.aKind, pair.bKind);
   const data = {
     a: { name: a.label, description: a.description || a.descriptionEn, about: a.extract.slice(0, 600) },
     b: { name: b.label, description: b.description || b.descriptionEn, about: b.extract.slice(0, 600) },
@@ -141,12 +145,16 @@ function buildMessages(a: EntityData, b: EntityData, _mode: Mode, nowYear: numbe
     "ابنِ بطاقة حسم بين العنصرين التاليين.",
     style,
     "معرّف تنويع الصياغة: " + (nonce || "جولة جديدة"),
-    "الحقائق المتاحة من ويكيبيديا وويكي داتا:",
+    "بنك أوجه المقارنة المرنة (100 وجه) والحقائق المتاحة من ويكيبيديا وويكي داتا:",
     JSON.stringify(data),
-    "أنشئ من 10 إلى 20 معياراً مستقلاً ومناسباً لهذه المقارنة، بلا تكرار أو معايير هزلية.",
+    "اختر من بنك أوجه المقارنة المرفق 10 إلى 20 وجهاً مناسباً فقط. البنك يحتوي أسئلة مرنة وصيغاً بديلة؛ طابق المعنى لا الكلمات الحرفية، ويمكن استخدام مؤشر بديل إذا كان يؤدي الغرض نفسه.",
+    "إذا كان الطرفان من نوعين مختلفين، فاختر عدسة مشتركة عادلة. مثال: عند مقارنة دولة بشركة، يمكن مقارنة الناتج المحلي الإجمالي للدولة بإيرادات الشركة كمؤشرين لحجم النشاط الاقتصادي، لكن اذكر بوضوح أنهما ليسا مقياساً متماثلاً ولا تقارن رقميهما وكأنهما الشيء نفسه.",
+    "لا تستخدم معياراً إلا إذا وجدت قيمة أو دليلاً ذا صلة لكل طرف. إذا كان البديل غير مكافئ تماماً، اشرح الفارق وحدود المقارنة في note. لا تعتبر غياب المعلومة خسارة، ولا تمنح نقطة لمجرد كبر الرقم.",
+    "كل معيار مختار يجب أن يتبع أحد عناوين البنك أو يكون إعادة صياغة واضحة له؛ لا تخترع معياراً خارج البنك إلا عند ضرورة واضحة ومسنودة بالحقائق.");
     "أعطِ كل طرف قيمة قصيرة ودرجة تقديرية من 0 إلى 10 لكل معيار. الدرجة تقدير تحليلي وليست حقيقة موثقة.",
     "اشرح سبب الدرجة وحدودها في note، واعترف بالتعادل عندما لا توجد أفضلية واضحة.",
     "لا تضف أرقاماً أو تواريخ أو جوائز غير موجودة في الحقائق. لا تعتبر غياب المعلومة ضعفاً.",
+    "لا تكرر وجهين متشابهين حتى لو اختلفت الكلمات. لا تخلط الإيرادات مع الناتج المحلي أو الثروة أو الميزانية دون تسمية المؤشر الصحيح وشرح الفرق.",
     "أرجع JSON فقط بالشكل: {a:{emoji,tagline},b:{emoji,tagline},intro,rows:[{criterion,aValue,bValue,aScore,bScore,note}]}.",
     "يجب أن تضم rows من 10 إلى 20 معياراً صالحاً؛ إن تعذّر ذلك فلا تخترع معايير شكلية.",
     "لا تستخدم الفكاهة أو النكات أو المقاييس العبثية داخل معايير التقييم. اكتب بالعربية الواضحة دون روابط أو markdown."
